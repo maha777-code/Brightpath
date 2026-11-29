@@ -667,6 +667,7 @@ export {
   isOwnerAccess,
   isPlatformOwner,
   PLATFORM_OWNER_EMAIL,
+  PLATFORM_OWNER_EMAILS,
   maxPdfBytes,
   maxPdfCount,
   isSubscriptionActive,
@@ -679,6 +680,8 @@ export {
 } from './categoryPlans.js';
 export type { AccountCategory, CategoryPlan } from './categoryPlans.js';
 export {
+  AED_PLAN_PRICES,
+  aedChargeFils,
   CHECKOUT_CURRENCIES,
   CHECKOUT_PLAN_IDS,
   CHECKOUT_PLANS,

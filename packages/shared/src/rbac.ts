@@ -178,13 +178,19 @@ export function isOwnerAccess(role: string | null | undefined): boolean {
   return role === 'org_admin' || role === 'owner' || role === 'super_admin';
 }
 
-/** Only this account, or an OWNER / SUPER_ADMIN role, may run every AI tool. */
-export const PLATFORM_OWNER_EMAIL = 'owner@mindvault.academy';
+/** Primary platform owner inbox (MindVault founder). */
+export const PLATFORM_OWNER_EMAIL = 'founder@mindvault.academy';
+
+/** Emails that get full platform-owner access (every AI tool, owner overview). */
+export const PLATFORM_OWNER_EMAILS = new Set([
+  'founder@mindvault.academy',
+  'owner@mindvault.academy',
+]);
 
 export function isPlatformOwner(role?: string | null, email?: string | null): boolean {
   const normalized = role?.trim().toUpperCase().replace(/-/g, '_');
   if (normalized === 'OWNER' || normalized === 'SUPER_ADMIN') return true;
-  return Boolean(email && email.trim().toLowerCase() === PLATFORM_OWNER_EMAIL);
+  return Boolean(email && PLATFORM_OWNER_EMAILS.has(email.trim().toLowerCase()));
 }
 
 /** Subscription gate for the AI tools library. The platform owner bypasses plan locks. */

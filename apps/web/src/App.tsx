@@ -2,7 +2,7 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
 import { useProfile } from '@/hooks/useProfile';
 import { isLearnerRole, isParentPortalRole } from '@/lib/api';
-import { homePathForRole, isAppRole, type AppRole } from '@brightpath/shared';
+import { homePathForRole, isAppRole, isPlatformOwner, type AppRole } from '@brightpath/shared';
 import Home from '@/pages/Home';
 import SharadaChat from '@/pages/SharadaChat';
 import Landing from '@/pages/Landing';
@@ -62,16 +62,22 @@ import { usePageMeta } from '@/hooks/usePageMeta';
 
 function RequireRole({
   roles,
+  allowPlatformOwner = false,
   children,
 }: {
   roles: AppRole[];
+  allowPlatformOwner?: boolean;
   children: React.ReactNode;
 }) {
-  const { role, loading, homePath } = useAuth();
+  const { role, loading, homePath, user, teacher, parent } = useAuth();
   const location = useLocation();
+  const email = user?.email ?? teacher?.email ?? parent?.email ?? null;
   if (loading) return <div className="app-loading"><div className="loader" /></div>;
   if (!role) {
     return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
+  }
+  if (allowPlatformOwner && isPlatformOwner(role, email)) {
+    return <>{children}</>;
   }
   if (!isAppRole(role) || !roles.includes(role)) {
     return <Navigate to={homePath === '/login' ? '/login' : homePath} replace />;
@@ -242,7 +248,7 @@ export default function App() {
         <Route
           path="/admin/dashboard"
           element={
-            <RequireRole roles={['org_admin']}>
+            <RequireRole roles={['org_admin']} allowPlatformOwner>
               <OwnerDashboard />
             </RequireRole>
           }

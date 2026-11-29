@@ -27,6 +27,7 @@ import {
   TEACHER_TOOL_FOCUS_LABELS,
   TEACHER_TOOLS_CATALOG,
   categoryForPlanType,
+  isPlatformOwner,
   teacherToolBadges,
   type TeacherToolFocusArea,
 } from '@brightpath/shared';
@@ -137,8 +138,11 @@ export default function OwnerDashboard() {
     })),
   );
 
+  const email = user?.email ?? teacher?.email ?? parent?.email ?? null;
+  const canLoadOwnerOverview = role === 'org_admin' || isPlatformOwner(role, email);
+
   useEffect(() => {
-    if (role !== 'org_admin') return;
+    if (!canLoadOwnerOverview) return;
     api
       .ownerOverview()
       .then((result) => {
@@ -146,7 +150,7 @@ export default function OwnerDashboard() {
         setFeedback(result.feedback);
       })
       .catch(() => setNotice('Subscriber counts could not be loaded.'));
-  }, [role]);
+  }, [canLoadOwnerOverview]);
 
   const totals = useMemo(() => {
     const accounts = Object.fromEntries(CATEGORY_PLANS_DATA.map((plan) => [plan.category, 0])) as Record<
@@ -185,7 +189,9 @@ export default function OwnerDashboard() {
 
   if (loading) return <div className="app-loading"><div className="loader" /></div>;
   if (!role) return <Navigate to="/login" replace />;
-  if (role !== 'org_admin') return <Navigate to={homePath} replace />;
+  if (role !== 'org_admin' && !isPlatformOwner(role, email)) {
+    return <Navigate to={homePath} replace />;
+  }
 
   const toggleToolStatus = (toolId: string) => {
     setTools((current) =>

@@ -1,13 +1,51 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { hasFeatureAccess, isOwnerAccess } from '@brightpath/shared';
+import { hasFeatureAccess, isOwnerAccess, isPlatformOwner } from '@brightpath/shared';
 import { prisma } from '../lib/prisma.js';
-import { requireRoles, type AuthRequest } from '../middleware/auth.js';
+import { requireRoles, requireSignedIn, type AuthRequest } from '../middleware/auth.js';
 import { toPlatformUser, uniqueInviteCode } from '../lib/platformSerializers.js';
 import { isMailConfigured } from '../lib/mailer.js';
 import { emailInvite, pendingInviteEmails, upsertInvite } from '../lib/accountInvites.js';
 
 const router = Router();
+
+/** Platform owner overview — founder/owner emails or org_admin role (before org-admin middleware). */
+router.get('/owner/overview', requireSignedIn, async (req: AuthRequest, res) => {
+  if (!isPlatformOwner(req.auth?.role, req.user?.email) && !isOwnerAccess(req.auth?.role)) {
+    res.status(403).json({ error: 'Owner access required' });
+    return;
+  }
+  try {
+    const grouped = await prisma.platformUser.groupBy({
+      by: ['planType'],
+      where: { subscriptionStatus: { in: ['active', 'trialing'] } },
+      _count: { _all: true },
+    });
+    const feedback = await prisma.$queryRaw<
+      { id: string; rating: string; createdAt: Date; email: string; planType: string }[]
+    >`
+      SELECT f.id, f.rating, f."createdAt", t.email, t."planType"
+      FROM "TeacherToolFeedback" f
+      JOIN "Teacher" t ON t.id = f."teacherId"
+      ORDER BY f."createdAt" DESC
+      LIMIT 20
+    `;
+    res.json({
+      subscribers: grouped.map((row) => ({ planType: row.planType, count: row._count._all })),
+      feedback: feedback.map((row) => ({
+        id: row.id,
+        email: row.email,
+        planType: row.planType,
+        rating: row.rating,
+        text: null as string | null,
+        createdAt: new Date(row.createdAt).toISOString(),
+      })),
+    });
+  } catch (err) {
+    console.error('Owner overview failed:', err);
+    res.status(500).json({ error: 'Could not load owner overview' });
+  }
+});
 
 router.use(requireRoles('org_admin', 'center_admin'));
 
@@ -118,43 +156,6 @@ router.post('/users/bulk-import', async (req: AuthRequest, res) => {
   } catch (err) {
     console.error('Bulk import failed:', err);
     res.status(500).json({ error: err instanceof Error ? err.message : 'Import failed' });
-  }
-});
-
-router.get('/owner/overview', async (req: AuthRequest, res) => {
-  if (!isOwnerAccess(req.auth?.role)) {
-    res.status(403).json({ error: 'Owner access required' });
-    return;
-  }
-  try {
-    const grouped = await prisma.platformUser.groupBy({
-      by: ['planType'],
-      where: { subscriptionStatus: { in: ['active', 'trialing'] } },
-      _count: { _all: true },
-    });
-    const feedback = await prisma.$queryRaw<
-      { id: string; rating: string; createdAt: Date; email: string; planType: string }[]
-    >`
-      SELECT f.id, f.rating, f."createdAt", t.email, t."planType"
-      FROM "TeacherToolFeedback" f
-      JOIN "Teacher" t ON t.id = f."teacherId"
-      ORDER BY f."createdAt" DESC
-      LIMIT 20
-    `;
-    res.json({
-      subscribers: grouped.map((row) => ({ planType: row.planType, count: row._count._all })),
-      feedback: feedback.map((row) => ({
-        id: row.id,
-        email: row.email,
-        planType: row.planType,
-        rating: row.rating,
-        text: null as string | null,
-        createdAt: new Date(row.createdAt).toISOString(),
-      })),
-    });
-  } catch (err) {
-    console.error('Owner overview failed:', err);
-    res.status(500).json({ error: 'Could not load owner overview' });
   }
 });
 
