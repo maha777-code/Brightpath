@@ -15,7 +15,7 @@ export function isServiceSuspended(status: string | null | undefined) {
 }
 
 export function SubscriptionGate({ children }: { children: ReactNode }) {
-  const { role, user, organization, logout, loading } = useAuth();
+  const { role, user, teacher, parent, organization, logout, loading } = useAuth();
   const { pathname } = useLocation();
   const [status, setStatus] = useState<string | null>(
     organization?.subscriptionStatus ?? user?.subscriptionStatus ?? null,
@@ -23,6 +23,7 @@ export function SubscriptionGate({ children }: { children: ReactNode }) {
   const suspended = isServiceSuspended(status);
   // While locked, re-check on navigation so a completed payment unlocks without a reload.
   const recheckKey = suspended ? pathname : '';
+  const email = user?.email ?? teacher?.email ?? parent?.email ?? null;
 
   useEffect(() => {
     if (!role) return;
@@ -38,7 +39,7 @@ export function SubscriptionGate({ children }: { children: ReactNode }) {
     };
   }, [role, recheckKey]);
 
-  const owner = isPlatformOwner(role, user?.email);
+  const owner = isPlatformOwner(role, email);
   const blocked = Boolean(role) && !loading && !owner && suspended && !isOpenPath(pathname);
   if (!blocked) return children;
 
