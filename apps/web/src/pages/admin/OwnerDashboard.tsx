@@ -40,7 +40,18 @@ import { canUserAccessTool, getRegistryTool, toToolDefinition, type ToolDefiniti
 import { FeedbackMenuButton } from '@/components/FeedbackMenuButton';
 import { CURRICULUM_STUDIO_PATH } from '@/pages/tools/CurriculumTextbookStudio';
 
-type Tab = 'overview' | 'tools' | 'feedback';
+type Tab = 'overview' | 'users' | 'tools' | 'feedback';
+
+type OwnerUserRow = {
+  id: string;
+  email: string;
+  name: string | null;
+  role: string;
+  planType: string;
+  subscriptionStatus: string;
+  organizationName: string | null;
+  createdAt: string;
+};
 
 type DraftTool = {
   id: string;
@@ -105,6 +116,23 @@ function planLabel(planType: string): string {
   return STRIPE_PLAN_PRICES[planType]?.label ?? (planType.endsWith('_free') || planType === 'free' ? 'Free' : planType);
 }
 
+function roleLabel(role: string): string {
+  if (role === 'org_admin') return 'School admin';
+  if (role === 'center_admin') return 'Tutor centre admin';
+  if (role === 'teacher') return 'Teacher';
+  if (role === 'parent') return 'Parent';
+  if (role === 'student') return 'Student';
+  return role;
+}
+
+function formatSignupDate(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-IN', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
 export default function OwnerDashboard() {
   const { role, loading, homePath, user, teacher, parent } = useAuth();
   const navigate = useNavigate();
@@ -119,6 +147,10 @@ export default function OwnerDashboard() {
   const [preview, setPreview] = useState<DraftTool | null>(null);
   const [subscribers, setSubscribers] = useState<SubscriberRow[]>([]);
   const [feedback, setFeedback] = useState<FeedbackRow[]>([]);
+  const [platformUsers, setPlatformUsers] = useState<OwnerUserRow[]>([]);
+  const [usersQuery, setUsersQuery] = useState('');
+  const [usersLoading, setUsersLoading] = useState(false);
+  const [usersError, setUsersError] = useState('');
   const [tools, setTools] = useState<DraftTool[]>(() =>
     TEACHER_TOOLS_CATALOG.map((tool) => ({
       id: tool.id,
@@ -139,7 +171,8 @@ export default function OwnerDashboard() {
   );
 
   const email = user?.email ?? teacher?.email ?? parent?.email ?? null;
-  const canLoadOwnerOverview = role === 'org_admin' || isPlatformOwner(role, email);
+  const platformOwner = isPlatformOwner(role, email);
+  const canLoadOwnerOverview = role === 'org_admin' || platformOwner;
 
   useEffect(() => {
     if (!canLoadOwnerOverview) return;
@@ -151,6 +184,33 @@ export default function OwnerDashboard() {
       })
       .catch(() => setNotice('Subscriber counts could not be loaded.'));
   }, [canLoadOwnerOverview]);
+
+  useEffect(() => {
+    if (!platformOwner || tab !== 'users') return;
+    let cancelled = false;
+    setUsersLoading(true);
+    setUsersError('');
+    const handle = window.setTimeout(() => {
+      api
+        .ownerUsers(usersQuery)
+        .then((result) => {
+          if (!cancelled) setPlatformUsers(result.users);
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setPlatformUsers([]);
+            setUsersError('Could not load platform users.');
+          }
+        })
+        .finally(() => {
+          if (!cancelled) setUsersLoading(false);
+        });
+    }, usersQuery.trim() ? 250 : 0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(handle);
+    };
+  }, [platformOwner, tab, usersQuery]);
 
   const totals = useMemo(() => {
     const accounts = Object.fromEntries(CATEGORY_PLANS_DATA.map((plan) => [plan.category, 0])) as Record<
@@ -247,6 +307,15 @@ export default function OwnerDashboard() {
           >
             Overview & Revenue
           </button>
+          {platformOwner ? (
+            <button
+              type="button"
+              onClick={() => setTab('users')}
+              className={`${navClass} ${tab === 'users' ? 'border-cyan-500/30 bg-cyan-500/10 text-cyan-400' : 'border-transparent bg-transparent text-slate-400'}`}
+            >
+              Users
+            </button>
+          ) : null}
           <button
             type="button"
             onClick={() => setTab('tools')}
@@ -525,6 +594,91 @@ export default function OwnerDashboard() {
                 })}
               </div>
             )}
+          </div>
+        ) : null}
+
+        {tab === 'users' && platformOwner ? (
+          <div className="space-y-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <h1 className="text-4xl font-black tracking-tight text-white">Users</h1>
+                <p className="mt-1 text-sm text-slate-400">
+                  Every MindVault account — email, role, plan, and signup date. Owner only.
+                </p>
+              </div>
+              <label className="relative block w-full max-w-sm">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
+                <input
+                  value={usersQuery}
+                  onChange={(event) => setUsersQuery(event.target.value)}
+                  placeholder="Search email or name"
+                  className="w-full rounded-xl border border-slate-800 bg-[#060911] py-3 pl-10 pr-4 text-sm font-semibold text-slate-200 placeholder:text-slate-500"
+                  style={{ backgroundColor: '#060911', color: '#e2e8f0' }}
+                />
+              </label>
+            </div>
+            {usersError ? (
+              <p className="rounded-xl border border-rose-500/30 bg-rose-950/40 px-4 py-3 text-sm text-rose-100">
+                {usersError}
+              </p>
+            ) : null}
+            <div className="overflow-hidden rounded-2xl border border-slate-800 bg-[#0b0e1a]">
+              <div className="overflow-x-auto">
+                <table className="min-w-full border-collapse text-left text-sm">
+                  <thead className="border-b border-slate-800 bg-[#0c1220] text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    <tr>
+                      <th className="px-4 py-3">Email</th>
+                      <th className="px-4 py-3">Role</th>
+                      <th className="px-4 py-3">Plan</th>
+                      <th className="px-4 py-3">Signup date</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {usersLoading ? (
+                      <tr>
+                        <td colSpan={4} className="px-4 py-10 text-center text-slate-400">
+                          Loading users…
+                        </td>
+                      </tr>
+                    ) : platformUsers.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} className="px-4 py-10 text-center text-slate-400">
+                          {usersQuery.trim() ? 'No users match that search.' : 'No users found.'}
+                        </td>
+                      </tr>
+                    ) : (
+                      platformUsers.map((row) => (
+                        <tr key={row.id} className="border-b border-slate-800/80 last:border-0 hover:bg-slate-900/40">
+                          <td className="px-4 py-3 align-top">
+                            <div className="font-semibold text-white">{row.email}</div>
+                            {row.name || row.organizationName ? (
+                              <div className="mt-0.5 text-xs text-slate-500">
+                                {[row.name, row.organizationName].filter(Boolean).join(' · ')}
+                              </div>
+                            ) : null}
+                          </td>
+                          <td className="px-4 py-3 align-top text-slate-300">{roleLabel(row.role)}</td>
+                          <td className="px-4 py-3 align-top">
+                            <div className="text-slate-200">{planLabel(row.planType)}</div>
+                            <div className="mt-0.5 text-[11px] uppercase tracking-wide text-slate-500">
+                              {row.subscriptionStatus}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 align-top text-slate-300">{formatSignupDate(row.createdAt)}</td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              {!usersLoading && platformUsers.length > 0 ? (
+                <div className="border-t border-slate-800 px-4 py-3 text-xs text-slate-500">
+                  Showing {platformUsers.length.toLocaleString('en-IN')} user
+                  {platformUsers.length === 1 ? '' : 's'}
+                  {platformUsers.length >= 2000 ? ' (capped at 2,000)' : ''}
+                </div>
+              ) : null}
+            </div>
           </div>
         ) : null}
 

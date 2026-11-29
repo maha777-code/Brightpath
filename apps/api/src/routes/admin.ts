@@ -47,6 +47,54 @@ router.get('/owner/overview', requireSignedIn, async (req: AuthRequest, res) => 
   }
 });
 
+/** Full platform user directory — platform owner emails only (not school org admins). */
+router.get('/owner/users', requireSignedIn, async (req: AuthRequest, res) => {
+  if (!isPlatformOwner(req.auth?.role, req.user?.email)) {
+    res.status(403).json({ error: 'Platform owner access required' });
+    return;
+  }
+  try {
+    const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    const users = await prisma.platformUser.findMany({
+      where: q
+        ? {
+            OR: [
+              { email: { contains: q, mode: 'insensitive' } },
+              { name: { contains: q, mode: 'insensitive' } },
+            ],
+          }
+        : undefined,
+      orderBy: { createdAt: 'desc' },
+      take: 2000,
+      select: {
+        id: true,
+        email: true,
+        name: true,
+        role: true,
+        planType: true,
+        subscriptionStatus: true,
+        createdAt: true,
+        organization: { select: { name: true } },
+      },
+    });
+    res.json({
+      users: users.map((row) => ({
+        id: row.id,
+        email: row.email,
+        name: row.name,
+        role: row.role,
+        planType: row.planType,
+        subscriptionStatus: row.subscriptionStatus,
+        organizationName: row.organization?.name ?? null,
+        createdAt: row.createdAt.toISOString(),
+      })),
+    });
+  } catch (err) {
+    console.error('Owner users list failed:', err);
+    res.status(500).json({ error: 'Could not load users' });
+  }
+});
+
 router.use(requireRoles('org_admin', 'center_admin'));
 
 const rowSchema = z.object({

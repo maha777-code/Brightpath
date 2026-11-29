@@ -450,6 +450,24 @@ export const api = {
       }[];
     }>('/admin/owner/overview'),
 
+  ownerUsers: (q?: string) => {
+    const params = new URLSearchParams();
+    if (q?.trim()) params.set('q', q.trim());
+    const suffix = params.size ? `?${params}` : '';
+    return request<{
+      users: {
+        id: string;
+        email: string;
+        name: string | null;
+        role: string;
+        planType: string;
+        subscriptionStatus: string;
+        organizationName: string | null;
+        createdAt: string;
+      }[];
+    }>(`/admin/owner/users${suffix}`);
+  },
+
   submitFeedback: (body: {
     rating: number;
     category: string;
