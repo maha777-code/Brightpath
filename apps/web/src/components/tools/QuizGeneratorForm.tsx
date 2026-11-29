@@ -304,12 +304,14 @@ export function QuizGeneratorForm({
   busy,
   onGenerate,
   onPayloadChange,
+  embedded = false,
 }: {
   favorited?: boolean;
   onToggleFavorite?: () => void;
   busy?: boolean;
   onGenerate: (payload: QuizGeneratorPayload) => void;
   onPayloadChange?: (payload: QuizGeneratorPayload | null) => void;
+  embedded?: boolean;
 }) {
   const [gradeLevel, setGradeLevel] = useState('9th grade');
   const [numberOfQuestions, setNumberOfQuestions] = useState(5);
@@ -468,23 +470,27 @@ export function QuizGeneratorForm({
     <div className={TOOL_CARD}>
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className={TOOL_TITLE}>
-            Multiple Choice Quiz / Assessment Generator
-            {onToggleFavorite || favoritedProp === undefined ? (
-              <button
-                type="button"
-                className={TOOL_ICON_BUTTON}
-                aria-label={favorited ? 'Remove from favorites' : 'Add to favorites'}
-                aria-pressed={Boolean(favorited)}
-                onClick={toggleFavorite}
-              >
-                <Star className={`h-5 w-5 ${favorited ? 'fill-amber-300 text-amber-300' : TOOL_MUTED}`} />
-              </button>
-            ) : null}
-          </h1>
-          <p className={TOOL_SUBTITLE}>
-            Generate a multiple choice assessment, quiz, or test based on any topic, standard(s), or criteria.
-          </p>
+          {embedded ? null : (
+            <>
+              <h1 className={TOOL_TITLE}>
+                Multiple Choice Quiz / Assessment Generator
+                {onToggleFavorite || favoritedProp === undefined ? (
+                  <button
+                    type="button"
+                    className={TOOL_ICON_BUTTON}
+                    aria-label={favorited ? 'Remove from favorites' : 'Add to favorites'}
+                    aria-pressed={Boolean(favorited)}
+                    onClick={toggleFavorite}
+                  >
+                    <Star className={`h-5 w-5 ${favorited ? 'fill-amber-300 text-amber-300' : TOOL_MUTED}`} />
+                  </button>
+                ) : null}
+              </h1>
+              <p className={TOOL_SUBTITLE}>
+                Generate a multiple choice assessment, quiz, or test based on any topic, standard(s), or criteria.
+              </p>
+            </>
+          )}
         </div>
         <button
           type="button"

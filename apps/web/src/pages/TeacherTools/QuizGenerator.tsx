@@ -351,6 +351,7 @@ export function QuizGenerator({
           busy={busy}
           onGenerate={(payload) => void runGenerate(payload)}
           onPayloadChange={handlePayloadChange}
+          embedded={embedded}
         />
         <ToolErrorRetry
           message={error}
