@@ -11,6 +11,7 @@ import {
 import { api } from '@/lib/api';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { AIToolHeader } from '@/components/tools/AIToolHeader';
+import { TOOL_WIZARD_CONTENT, TOOL_WIZARD_FRAME } from '@/components/tools/toolTheme';
 import '@/styles/song-studio.css';
 import { albumArtDataUrl, upsertLocalSong } from '@/lib/teacherSongs';
 
@@ -111,11 +112,11 @@ export default function SongGeneratorCreate() {
       <AIToolHeader
         toolName="Educational Song Generator"
         description="Generate custom lyrics and a song on any topic."
-        className="px-5 pt-4 sm:px-8"
-        contentClassName="min-h-0"
+        className={TOOL_WIZARD_FRAME}
+        contentClassName={TOOL_WIZARD_CONTENT}
       >
       <div className="mv-song min-h-0 flex-1 overflow-y-auto bg-[#f3f4f8] text-slate-800">
-        <div className="mx-auto max-w-3xl space-y-4 px-5 py-6 sm:px-8">
+        <div className="w-full space-y-4 px-4 py-8 md:px-8">
           <nav className="flex flex-wrap items-center gap-2 text-sm text-slate-500">
             <Link to="/teacher/tools/song-generator" className="hover:text-slate-800">
               Educational Song Generator

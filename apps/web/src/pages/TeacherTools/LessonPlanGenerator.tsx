@@ -58,6 +58,8 @@ import {
   TOOL_TEXTAREA,
   TOOL_TEXTAREA_SHORT,
   TOOL_TITLE,
+  TOOL_WIZARD_CONTENT,
+  TOOL_WIZARD_FRAME,
 } from '@/components/tools/toolTheme';
 import { watermarkFooterHtml } from '@/lib/exportWatermark';
 import { readKhdaAlign, subscribeKhdaAlign, writeKhdaAlign } from '@/lib/khdaAlign';
@@ -1594,8 +1596,8 @@ export default function LessonPlanGenerator({ embedded = false }: { embedded?: b
       <AIToolHeader
         toolName="Lesson Plan Generator"
         description="Generate a lesson plan based on a standard, topic, or objective."
-        className="flex h-full min-h-0 flex-1 flex-col px-4 pt-4 sm:px-6"
-        contentClassName="flex h-full min-h-0 flex-col"
+        className={TOOL_WIZARD_FRAME}
+        contentClassName={`flex h-full ${TOOL_WIZARD_CONTENT} flex-col`}
       >
         {studio}
       </AIToolHeader>

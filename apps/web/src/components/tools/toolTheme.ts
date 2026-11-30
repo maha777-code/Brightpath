@@ -6,6 +6,10 @@
 /** Outermost wrapper of a tool page. */
 export const TOOL_PAGE = 'mv-presentation mv-tool-skin min-h-[780px] w-full px-4 py-8 md:px-8';
 
+/** Shared AIToolHeader shell so every generator uses the same wizard width. */
+export const TOOL_WIZARD_FRAME = 'flex h-full min-h-0 w-full flex-1 flex-col px-4 pt-4 sm:px-6';
+export const TOOL_WIZARD_CONTENT = 'min-h-0 flex-1';
+
 /** Breadcrumb row above the card. */
 export const TOOL_BREADCRUMB = 'mb-6 flex w-full items-center gap-2 text-sm';
 export const TOOL_BREADCRUMB_LINK = 'mv-pres-link no-underline';

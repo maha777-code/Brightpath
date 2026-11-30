@@ -10,7 +10,7 @@ import { PresentationGenerator } from '@/pages/TeacherTools/PresentationGenerato
 import { CustomDynamicTool } from '@/components/tools/CustomDynamicTool';
 import { EmailResponder } from '@/components/tools/EmailResponder';
 import type { ToolDefinition } from '@/config/toolsRegistry';
-import { TOOL_CARD, TOOL_PAGE, TOOL_SUBTITLE, TOOL_TITLE } from '@/components/tools/toolTheme';
+import { TOOL_CARD, TOOL_PAGE, TOOL_SUBTITLE, TOOL_TITLE, TOOL_WIZARD_CONTENT, TOOL_WIZARD_FRAME } from '@/components/tools/toolTheme';
 
 interface ToolRendererProps {
   tool: ToolDefinition;
@@ -90,8 +90,8 @@ export function ToolRenderer({ tool, mode = 'production', embed = false, hideHea
           toolName={tool.title}
           description={tool.description}
           onClose={onClose}
-          className="flex h-full min-h-0 w-full flex-1 flex-col px-4 pt-4 sm:px-6"
-          contentClassName="min-h-0 flex-1"
+          className={TOOL_WIZARD_FRAME}
+          contentClassName={TOOL_WIZARD_CONTENT}
         >
           {renderActualTool()}
         </AIToolHeader>

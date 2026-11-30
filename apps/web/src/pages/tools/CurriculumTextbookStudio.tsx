@@ -16,6 +16,7 @@ import { SubtopicManager } from '@/components/teacher/SubtopicManager';
 import { TeacherDoubtAssistant } from '@/components/teacher/TeacherDoubtAssistant';
 import { TeacherWorkspaceLayout } from '@/components/teacher/TeacherWorkspaceLayout';
 import { AIToolHeader } from '@/components/tools/AIToolHeader';
+import { TOOL_WIZARD_CONTENT, TOOL_WIZARD_FRAME } from '@/components/tools/toolTheme';
 import { ProUpgradeDialog } from '@/components/billing/ProUpgradeDialog';
 import { canUserAccessTool, getRegistryTool } from '@/config/toolsRegistry';
 import { KhdaAlignControl } from '@/components/khda/KhdaAlignControl';
@@ -124,7 +125,8 @@ export default function CurriculumTextbookStudio() {
         <AIToolHeader
           toolName="Curriculum & Textbook Studio"
           description="Upload textbooks, enrich lessons, and approve AI answers before class."
-          contentClassName="space-y-8"
+          className={TOOL_WIZARD_FRAME}
+          contentClassName={`${TOOL_WIZARD_CONTENT} space-y-8`}
         >
         <div className="td-card rounded-3xl p-8">
           <div className="flex flex-wrap items-start justify-between gap-4">

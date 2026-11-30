@@ -2,14 +2,15 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { AIToolSurface } from '@/components/tools/AIToolSurface';
+import { TOOL_WIZARD_CONTENT, TOOL_WIZARD_FRAME } from '@/components/tools/toolTheme';
 
 export function AIToolHeader({
   toolName,
   description,
   onClose,
   children,
-  className = '',
-  contentClassName = '',
+  className = TOOL_WIZARD_FRAME,
+  contentClassName = TOOL_WIZARD_CONTENT,
   defaultExpanded = false,
 }: {
   toolName: string;

@@ -15,6 +15,7 @@ import type { TeacherSong, TeacherSongsListResponse } from '@brightpath/shared';
 import { api } from '@/lib/api';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { AIToolHeader } from '@/components/tools/AIToolHeader';
+import { TOOL_WIZARD_CONTENT, TOOL_WIZARD_FRAME } from '@/components/tools/toolTheme';
 import '@/styles/song-studio.css';
 import {
   formatCreatedAt,
@@ -143,7 +144,7 @@ export default function SongGeneratorDashboard({ embedded = false }: { embedded?
 
   const studio = (
       <div className="mv-song min-h-0 flex-1 overflow-y-auto bg-[#f3f4f8] text-slate-800">
-        <div className="mx-auto max-w-6xl space-y-5 px-5 py-6 sm:px-8">
+        <div className="w-full space-y-5 px-4 py-8 md:px-8">
           <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div>
               <div className="flex flex-wrap items-center gap-2">
@@ -351,8 +352,8 @@ export default function SongGeneratorDashboard({ embedded = false }: { embedded?
       <AIToolHeader
         toolName="Educational Song Generator"
         description="Generate custom lyrics and a song on any topic."
-        className="px-5 pt-4 sm:px-8"
-        contentClassName="min-h-0"
+        className={TOOL_WIZARD_FRAME}
+        contentClassName={TOOL_WIZARD_CONTENT}
       >
         {studio}
       </AIToolHeader>
