@@ -6,6 +6,7 @@ import { api } from '@/lib/api';
 import { HomeButton } from '@/components/Navigation/HomeButton';
 import { BrandLogo } from '@/components/Navigation/BrandLogo';
 import { AppSidebar } from '@/components/layout/AppSidebar';
+import { TokenBalanceBanner } from '@/components/billing/TokenBalanceBanner';
 import { RoleToolsPanel } from '@/components/tools/RoleToolsPanel';
 
 const ACCENT = '#5B46BA';
@@ -68,6 +69,7 @@ export default function ParentPortalDashboard() {
         userDetail="Parent"
       />
       <div className="min-w-0 flex-1 pt-16 md:pt-0">
+      <TokenBalanceBanner />
       <header className="border-b border-slate-200 bg-white px-4 py-4 sm:px-8">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
           <div className="flex items-center gap-3">

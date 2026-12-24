@@ -15,7 +15,13 @@ import {
 } from '@brightpath/shared';
 import { prisma } from '../lib/prisma.js';
 import { requireAuth, type AuthRequest } from '../middleware/auth.js';
-import { dodoProductId, dodoProductProblem, dodoWebhookKey, getDodo, planForDodoProduct } from '../lib/dodo.js';
+import {
+  dodoProductId,
+  dodoProductProblem,
+  dodoWebhookKey,
+  getDodo,
+  planForDodoProduct,
+} from '../lib/dodo.js';
 
 type WebhookEvent = ReturnType<DodoPayments['webhooks']['unwrap']>;
 type SubscriptionEvent = Extract<WebhookEvent, { type: `subscription.${string}` }>;
@@ -88,7 +94,7 @@ router.post('/checkout', requireAuth, async (req: AuthRequest, res) => {
   }
 
   try {
-    const problem = await dodoProductProblem(dodo, productId, productCurrency, interval);
+    const problem = await dodoProductProblem(dodo, productId, productCurrency, interval, planId);
     if (problem) {
       console.error(`Dodo checkout blocked for ${dodoProductEnvKey(planId, productCurrency, interval)}: ${problem}`);
       res.status(503).json({ error: `${plan.title} (${currency}, ${interval}) is not available for purchase yet.` });
@@ -113,8 +119,7 @@ router.post('/checkout', requireAuth, async (req: AuthRequest, res) => {
 
     const session = await dodo.checkoutSessions.create({
       product_cart: [{ product_id: productId, quantity: 1 }],
-      billing_currency: currency,
-      ...(currency === 'INR' ? { billing_address: { country: 'IN' as const } } : {}),
+      billing_currency: 'USD',
       customer: previous
         ? { customer_id: previous.customerId }
         : { email: user.email, name: user.name?.trim() || user.email },
@@ -189,6 +194,7 @@ async function syncFromDodo(subscriptionId: string, planId: CheckoutPlanId, plat
   if (metaUserId ? metaUserId !== user.id : !emailMatches) return;
 
   await prisma.$transaction((tx) => syncSubscription(tx, sub as DodoSubscriptionData));
+  await grantPaidTokens(sub as DodoSubscriptionData);
 }
 
 router.post('/portal', requireAuth, async (req: AuthRequest, res) => {
@@ -339,6 +345,15 @@ async function syncSubscription(tx: Tx, sub: DodoSubscriptionData) {
   }
 }
 
+async function grantPaidTokens(sub: DodoSubscriptionData) {
+  if (sub.status !== 'active') return;
+  const planId = planForDodoProduct(sub.product_id)?.planId;
+  const user = await resolveUser(prisma as unknown as Tx, sub, null);
+  if (!user) return;
+  const { replaceWithMonthlyAllowance } = await import('../lib/tokenWallet.js');
+  await replaceWithMonthlyAllowance(user.id, planId ?? null);
+}
+
 /** Mounted with express.raw so the signature is checked against the exact bytes Dodo sent. */
 export async function handleDodoWebhook(req: Request, res: Response) {
   const dodo = getDodo();
@@ -375,6 +390,9 @@ export async function handleDodoWebhook(req: Request, res: Response) {
       }
       return false;
     });
+    if (!duplicate && event.type.startsWith('subscription.')) {
+      await grantPaidTokens((event as SubscriptionEvent).data);
+    }
     res.json({ received: true, duplicate });
   } catch (err) {
     console.error(`Dodo webhook ${event.type} failed:`, err);

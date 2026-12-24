@@ -1,13 +1,14 @@
 import type { AppRole, PlanType } from './rbac.js';
+import { USD_PLAN_PRICES, usdChargeCents } from './tokenBilling.js';
 
-export type BillingCurrency = 'INR' | 'USD';
+export type BillingCurrency = 'USD';
 
-/** Currencies a customer can check out in. AED bills the USD product through Dodo adaptive currency. */
-export const CHECKOUT_CURRENCIES = ['AED', 'USD', 'INR'] as const;
+/** Checkout is USD only. */
+export const CHECKOUT_CURRENCIES = ['USD'] as const;
 export type CheckoutCurrency = (typeof CHECKOUT_CURRENCIES)[number];
 
-export function productCurrencyFor(currency: CheckoutCurrency): BillingCurrency {
-  return currency === 'AED' ? 'USD' : currency;
+export function productCurrencyFor(_currency: CheckoutCurrency): BillingCurrency {
+  return 'USD';
 }
 export type BillingCycle = 'monthly' | 'annual';
 
@@ -46,19 +47,19 @@ export const CHECKOUT_PLANS: Record<CheckoutPlanId, CheckoutPlan> = {
   'parent-pro': { id: 'parent-pro', title: 'Parent Pro', planType: 'family_plan', roles: ['parent'], scope: 'user' },
   'tutor-center': {
     id: 'tutor-center',
-    title: 'Academy Starter',
+    title: 'Tutor Center',
     planType: 'tutor_center_pro',
     roles: ['center_admin'],
     scope: 'organization',
-    seats: 5,
+    seats: 50,
   },
   'tutor-center-pro': {
     id: 'tutor-center-pro',
-    title: 'Academy Pro',
+    title: 'Tutor Center',
     planType: 'tutor_center_pro',
     roles: ['center_admin'],
     scope: 'organization',
-    seats: 20,
+    seats: 50,
   },
   school: {
     id: 'school',
@@ -66,7 +67,7 @@ export const CHECKOUT_PLANS: Record<CheckoutPlanId, CheckoutPlan> = {
     planType: 'school_enterprise',
     roles: ['org_admin'],
     scope: 'organization',
-    seats: 30,
+    seats: 200,
   },
   'school-pro': {
     id: 'school-pro',
@@ -78,11 +79,13 @@ export const CHECKOUT_PLANS: Record<CheckoutPlanId, CheckoutPlan> = {
   },
 };
 
-export function isCheckoutPlanId(value: unknown): value is CheckoutPlanId {
-  return typeof value === 'string' && (CHECKOUT_PLAN_IDS as readonly string[]).includes(value);
-}
+export { USD_PLAN_PRICES, usdChargeCents };
 
-/** Server env var holding the Dodo product id, e.g. DODO_PRODUCT_TEACHER_PRO_INR_ANNUAL. */
+/** Server env var holding the Dodo product id, e.g. DODO_PRODUCT_TEACHER_PRO_USD_ANNUAL. */
 export function dodoProductEnvKey(planId: CheckoutPlanId, currency: BillingCurrency, cycle: BillingCycle): string {
   return `DODO_PRODUCT_${planId.toUpperCase().replace(/-/g, '_')}_${currency}_${cycle.toUpperCase()}`;
+}
+
+export function isCheckoutPlanId(value: unknown): value is CheckoutPlanId {
+  return typeof value === 'string' && (CHECKOUT_PLAN_IDS as readonly string[]).includes(value);
 }

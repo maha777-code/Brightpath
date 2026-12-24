@@ -3,12 +3,11 @@ import { z } from 'zod';
 import crypto from 'crypto';
 import {
   isSubscriptionActive,
-  RAZORPAY_PLAN_AMOUNTS_INR,
   type PlanType,
 } from '@brightpath/shared';
 import { prisma } from '../lib/prisma.js';
 import { requireAuth, type AuthRequest } from '../middleware/auth.js';
-import { getRazorpay, getStripe, stripePriceId } from '../lib/payments.js';
+import { getStripe, stripePriceId } from '../lib/payments.js';
 
 const router = Router();
 
@@ -197,52 +196,8 @@ export async function handleStripeWebhook(req: AuthRequest, res: import('express
   }
 }
 
-router.post('/razorpay/create-order', requireAuth, async (req: AuthRequest, res) => {
-  try {
-    const parsed = checkoutSchema.safeParse(req.body);
-    if (!parsed.success) {
-      res.status(400).json({ error: parsed.error.flatten() });
-      return;
-    }
-    const razorpay = getRazorpay();
-    if (!razorpay) {
-      res.status(503).json({
-        error: 'Razorpay is not configured. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.',
-      });
-      return;
-    }
-
-    const amounts = RAZORPAY_PLAN_AMOUNTS_INR[parsed.data.planType];
-    if (!amounts) {
-      res.status(400).json({ error: 'Unsupported plan for Razorpay' });
-      return;
-    }
-    const amount = parsed.data.interval === 'yearly' ? amounts.yearly : amounts.monthly;
-    const order = await razorpay.orders.create({
-      amount,
-      currency: 'INR',
-      receipt: `bp_${Date.now()}`,
-      notes: {
-        platformUserId: req.platformUserId ?? '',
-        organizationId: req.organizationId ?? '',
-        planType: parsed.data.planType,
-        interval: parsed.data.interval,
-      },
-    });
-
-    res.json({
-      orderId: order.id,
-      amount: order.amount,
-      currency: order.currency,
-      keyId: process.env.RAZORPAY_KEY_ID,
-      planType: parsed.data.planType,
-      interval: parsed.data.interval,
-      name: req.auth?.email,
-    });
-  } catch (err) {
-    console.error('Razorpay create-order error:', err);
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Order failed' });
-  }
+router.post('/razorpay/create-order', requireAuth, async (_req: AuthRequest, res) => {
+  res.status(410).json({ error: 'Checkout is USD only. Choose a plan on the pricing page.' });
 });
 
 router.post('/razorpay/verify-signature', requireAuth, async (req: AuthRequest, res) => {
@@ -308,6 +263,25 @@ router.post('/razorpay/verify-signature', requireAuth, async (req: AuthRequest, 
   } catch (err) {
     console.error('Razorpay verify error:', err);
     res.status(500).json({ error: err instanceof Error ? err.message : 'Verify failed' });
+  }
+});
+
+router.get('/tokens', requireAuth, async (req: AuthRequest, res) => {
+  if (!req.platformUserId) {
+    res.status(403).json({ error: 'Sign in with your MindVault account to see tokens.' });
+    return;
+  }
+  try {
+    const { readTokenBalance } = await import('../lib/tokenWallet.js');
+    const tokens = await readTokenBalance(req.platformUserId);
+    if (!tokens) {
+      res.status(404).json({ error: 'Token balance is not available for this account.' });
+      return;
+    }
+    res.json(tokens);
+  } catch (err) {
+    console.error('Token balance failed:', err);
+    res.status(500).json({ error: 'Could not load token balance.' });
   }
 });
 

@@ -657,7 +657,6 @@ export {
   HOME_PATH_FOR_ROLE,
   PLAN_LIMITS,
   STRIPE_PLAN_PRICES,
-  RAZORPAY_PLAN_AMOUNTS_INR,
   homePathForRole,
   isAppRole,
   toAppRole,
@@ -680,16 +679,27 @@ export {
 } from './categoryPlans.js';
 export type { AccountCategory, CategoryPlan } from './categoryPlans.js';
 export {
-  AED_PLAN_PRICES,
-  aedChargeFils,
   CHECKOUT_CURRENCIES,
   CHECKOUT_PLAN_IDS,
   CHECKOUT_PLANS,
   dodoProductEnvKey,
   isCheckoutPlanId,
   productCurrencyFor,
+  USD_PLAN_PRICES,
+  usdChargeCents,
 } from './billingPlans.js';
 export type { BillingCurrency, BillingCycle, CheckoutCurrency, CheckoutPlan, CheckoutPlanId } from './billingPlans.js';
+export {
+  FIXED_TOKEN_COSTS,
+  MODEL_TOKENS_PER_CREDIT,
+  TOKEN_PLAN_GRANTS,
+  TOKEN_WARN_RATIO,
+  TRIAL_DAYS,
+  fixedTokenCostForPath,
+  tokenPlanKeyFor,
+  tokensForModelUsage,
+} from './tokenBilling.js';
+export type { FixedTokenJob, TokenPlanGrant, TokenPlanKey } from './tokenBilling.js';
 export {
   cleanLessonSource,
   lessonSubjectLabel,

@@ -106,6 +106,8 @@ export function getLessonVideoScriptProvider(): LessonVideoScriptProvider | null
   return createAnthropicProvider(key, anthropicWorkspaceId());
 }
 
+import { estimateModelTokens, recordModelUsage } from '../usageMeter.js';
+
 /** Parse JSON from LLM output (handles markdown fences). */
 export function parseLlmJson<T>(text: string): T {
   const trimmed = text.trim();
@@ -340,6 +342,7 @@ async function callGeminiOnce<T>(
 
   const data = (await res.json()) as {
     candidates?: { content?: { parts?: { text?: string }[] } }[];
+    usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number; totalTokenCount?: number };
     error?: { message?: string; code?: number; status?: string };
   };
 
@@ -351,6 +354,14 @@ async function callGeminiOnce<T>(
   const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
   if (!text) {
     throw new Error('empty response');
+  }
+
+  const promptTokens = data.usageMetadata?.promptTokenCount;
+  const outputTokens = data.usageMetadata?.candidatesTokenCount;
+  if (promptTokens != null || outputTokens != null) {
+    recordModelUsage(promptTokens ?? 0, outputTokens ?? 0);
+  } else {
+    recordModelUsage(estimateModelTokens([req.system, req.user]), estimateModelTokens([text]));
   }
 
   return parseLlmJson<T>(text);
@@ -398,9 +409,15 @@ function createOpenAiProvider(apiKey: string): LlmProvider {
 
       const data = (await res.json()) as {
         choices?: { message?: { content?: string } }[];
+        usage?: { prompt_tokens?: number; completion_tokens?: number };
       };
       const text = data.choices?.[0]?.message?.content;
       if (!text) throw new Error('Empty OpenAI response');
+      if (data.usage?.prompt_tokens != null || data.usage?.completion_tokens != null) {
+        recordModelUsage(data.usage.prompt_tokens ?? 0, data.usage.completion_tokens ?? 0);
+      } else {
+        recordModelUsage(estimateModelTokens([req.system, req.user]), estimateModelTokens([text]));
+      }
       return parseLlmJson<T>(text);
     },
   };
@@ -463,6 +480,7 @@ function createAnthropicProvider(apiKey: string, workspaceId?: string | null): L
 
       const data = (await res.json()) as {
         stop_reason?: string;
+        usage?: { input_tokens?: number; output_tokens?: number };
         content?: Array<{ type?: string; text?: string }>;
       };
       const text = (data.content ?? [])
@@ -473,6 +491,11 @@ function createAnthropicProvider(apiKey: string, workspaceId?: string | null): L
       if (!text) throw new Error('Empty Claude Opus 5.5 response');
       if (data.stop_reason === 'max_tokens') {
         throw new Error('Claude Opus 5.5 response was cut off before the lesson script finished');
+      }
+      if (data.usage?.input_tokens != null || data.usage?.output_tokens != null) {
+        recordModelUsage(data.usage.input_tokens ?? 0, data.usage.output_tokens ?? 0);
+      } else {
+        recordModelUsage(estimateModelTokens([req.system, req.user]), estimateModelTokens([text]));
       }
       return parseLlmJson<T>(text);
     },

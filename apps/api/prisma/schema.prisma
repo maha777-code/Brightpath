@@ -602,6 +602,7 @@ model Organization {
   classBatches           ClassBatch[]
   textbooks              Textbook[]
   orgUnits               OrgUnit[]
+  tokenWallet            TokenWallet?
 }
 
 /** School grade/department or academy course level that groups classes and batches. */
@@ -650,11 +651,44 @@ model PlatformUser {
   enrollments            ClassEnrollment[]
   studentProfile         StudentProfile?
   tutorSessions          TutorSession[]
+  tokenWallet            TokenWallet?
 
   @@index([organizationId])
   @@index([role])
   @@index([teacherId])
   @@index([parentProfileId])
+}
+
+model TokenWallet {
+  id              String        @id @default(cuid())
+  platformUserId  String?       @unique
+  platformUser    PlatformUser? @relation(fields: [platformUserId], references: [id], onDelete: Cascade)
+  organizationId  String?       @unique
+  organization    Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  planKey         String
+  grantKind       String
+  grantAmount     Int
+  balance         Int
+  trialEndsAt     DateTime?
+  periodEndsAt    DateTime?
+  dailyUsed       Int           @default(0)
+  dailyKey        String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  ledger          TokenLedger[]
+}
+
+model TokenLedger {
+  id           String      @id @default(cuid())
+  walletId     String
+  wallet       TokenWallet @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  delta        Int
+  balanceAfter Int
+  reason       String
+  jobKey       String?     @unique
+  createdAt    DateTime    @default(now())
+
+  @@index([walletId, createdAt])
 }
 
 model ClassBatch {

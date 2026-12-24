@@ -102,10 +102,10 @@ type FeedbackRow = {
 const navClass =
   'w-full cursor-pointer appearance-none rounded-xl border px-4 py-3.5 text-left text-base font-bold';
 
-function rupees(amount: number): string {
-  return new Intl.NumberFormat('en-IN', {
+function usd(amount: number): string {
+  return new Intl.NumberFormat('en-US', {
     style: 'currency',
-    currency: 'INR',
+    currency: 'USD',
     maximumFractionDigits: 0,
   }).format(amount);
 }
@@ -357,12 +357,12 @@ export default function OwnerDashboard() {
               </article>
               <article className="space-y-2 rounded-2xl border border-slate-800/80 bg-[#0b0e1a] p-5">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Estimated MRR</span>
-                <div className="text-3xl font-black text-cyan-400">{rupees(totals.mrr)}</div>
+                <div className="text-3xl font-black text-cyan-400">{usd(totals.mrr)}</div>
                 <p className="text-[11px] text-slate-400">Paid accounts × monthly catalog price</p>
               </article>
               <article className="space-y-2 rounded-2xl border border-slate-800/80 bg-[#0b0e1a] p-5">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Estimated ARR</span>
-                <div className="text-3xl font-black text-purple-400">{rupees(totals.arr)}</div>
+                <div className="text-3xl font-black text-purple-400">{usd(totals.arr)}</div>
                 <p className="text-[11px] text-slate-400">Annual run-rate</p>
               </article>
             </div>
@@ -389,7 +389,7 @@ export default function OwnerDashboard() {
                       </div>
                       <div className="flex items-center justify-between border-t border-slate-800/60 pt-2 text-xs text-slate-400">
                         <span>Tier price</span>
-                        <span className="font-bold text-white">{rupees(plan.monthlyPrice)}/mo</span>
+                        <span className="font-bold text-white">{usd(plan.monthlyPrice)}/mo</span>
                       </div>
                     </article>
                   );

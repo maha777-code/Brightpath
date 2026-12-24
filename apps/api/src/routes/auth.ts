@@ -21,6 +21,7 @@ import {
   toParentUser,
 } from '../lib/ageCurriculum.js';
 import { toTeacherUser } from '../lib/teacherSerializers.js';
+import { startTrialForUser } from '../lib/tokenWallet.js';
 import { isMailConfigured, sendPasswordResetEmail, sendVerificationCodeEmail } from '../lib/mailer.js';
 import {
   DB_UNREACHABLE_MESSAGE,
@@ -316,11 +317,11 @@ async function createRegisteredAccount(data: RegisterData, passwordHash: string,
           name: data.name ?? null,
           role,
           planType,
-          subscriptionStatus: 'inactive',
+          subscriptionStatus: 'trialing',
         },
       });
 
-      // Schools and academies get no tool access until their first payment activates the plan.
+      // Schools and academies start a 7-day trial with a shared token pool.
       const org = await prisma.organization.create({
         data: {
           name: data.organizationName!,
@@ -328,7 +329,7 @@ async function createRegisteredAccount(data: RegisterData, passwordHash: string,
           planType,
           maxLicenses: role === 'org_admin' ? 200 : 50,
           adminUserId: user.id,
-          subscriptionStatus: 'inactive',
+          subscriptionStatus: 'trialing',
         },
       });
 
@@ -336,6 +337,7 @@ async function createRegisteredAccount(data: RegisterData, passwordHash: string,
         where: { id: user.id },
         data: { organizationId: org.id },
       });
+      await startTrialForUser(updated.id);
 
       res.status(201).json({
         token: signPlatformToken({
@@ -374,8 +376,10 @@ async function createRegisteredAccount(data: RegisterData, passwordHash: string,
           role: 'teacher',
           planType,
           teacherId: teacher.id,
+          subscriptionStatus: 'trialing',
         },
       });
+      await startTrialForUser(user.id);
       const teacherPublic = toTeacherUser(teacher);
       res.status(201).json({
         token: signPlatformToken({
@@ -415,8 +419,10 @@ async function createRegisteredAccount(data: RegisterData, passwordHash: string,
           planType,
           parentProfileId: parentProfile.id,
           parentLinkCode: linkCode,
+          subscriptionStatus: 'trialing',
         },
       });
+      await startTrialForUser(user.id);
       res.status(201).json({
         token: signPlatformToken({
           id: user.id,
@@ -462,8 +468,10 @@ async function createRegisteredAccount(data: RegisterData, passwordHash: string,
         role: 'student',
         planType,
         parentProfileId: parentProfile.id,
+        subscriptionStatus: 'trialing',
       },
     });
+    await startTrialForUser(user.id);
 
     if (data.parentCode) {
       const parentUser = await prisma.platformUser.findFirst({

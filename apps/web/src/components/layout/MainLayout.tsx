@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { TeacherSidebar } from '@/components/teacher/Sidebar';
+import { TokenBalanceBanner } from '@/components/billing/TokenBalanceBanner';
 import { ThemeToggle } from '@/context/ColorTheme';
 import '@/styles/teacher-dashboard.css';
 import { CYBER_FONT_STYLE } from '@/lib/theme';
@@ -35,6 +36,7 @@ export function MainLayout({
             </div>
           </div>
         ) : null}
+        <TokenBalanceBanner />
         {children}
       </div>
     </div>

@@ -2,12 +2,13 @@ import DodoPayments from 'dodopayments';
 import {
   CHECKOUT_PLAN_IDS,
   dodoProductEnvKey,
+  usdChargeCents,
   type BillingCurrency,
   type BillingCycle,
   type CheckoutPlanId,
 } from '@brightpath/shared';
 
-const CURRENCIES: BillingCurrency[] = ['INR', 'USD'];
+const CURRENCIES: BillingCurrency[] = ['USD'];
 const CYCLES: BillingCycle[] = ['monthly', 'annual'];
 
 let client: DodoPayments | null | undefined;
@@ -48,8 +49,9 @@ export async function dodoProductProblem(
   productId: string,
   currency: BillingCurrency,
   cycle: BillingCycle,
+  planId: CheckoutPlanId,
 ): Promise<string | null> {
-  const key = `${productId}:${currency}:${cycle}`;
+  const key = `${productId}:${currency}:${cycle}:${planId}`;
   const cached = productChecks.get(key);
   if (cached && Date.now() - cached.checkedAt < PRODUCT_CHECK_TTL_MS) return cached.problem;
 
@@ -68,6 +70,11 @@ export async function dodoProductProblem(
     price.subscription_period_count <= price.payment_frequency_count
   ) {
     problem = `${product.name} has a subscription period equal to its billing cycle, so it would expire after one charge`;
+  } else if ('price' in price && typeof price.price === 'number') {
+    const expected = usdChargeCents(planId, cycle);
+    if (price.price !== expected) {
+      problem = `${product.name} charges ${price.price} cents, expected ${expected}`;
+    }
   }
   productChecks.set(key, { problem, checkedAt: Date.now() });
   return problem;

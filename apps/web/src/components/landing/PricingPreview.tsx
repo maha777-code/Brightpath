@@ -2,21 +2,20 @@ import { Link } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import {
   AI_TOOL_COUNT,
-  DEFAULT_CURRENCY,
   FREE_TOOL_COUNT,
   PRICING_PLANS,
   formatPlanAmount,
   planPrice,
+  planYearlyTotal,
+  type PriceCurrency,
   type PricingPlan,
 } from '@/pages/pricingData';
 
 const PREVIEW_PLAN_IDS = ['teacher-free', 'teacher-pro', 'tutor-center', 'school'] as const;
 
-function PlanCard({ plan }: { plan: PricingPlan }) {
-  const monthly = planPrice(plan, DEFAULT_CURRENCY).annualMonthly;
+function PlanCard({ plan, currency }: { plan: PricingPlan; currency: PriceCurrency }) {
+  const monthly = planPrice(plan, currency).annualMonthly;
   const free = monthly === 0;
-  const usd = plan.priceUSD.annualMonthly;
-  const usdLabel = typeof usd === 'number' && usd > 0 ? `US$${usd}` : '';
 
   return (
     <article
@@ -27,11 +26,11 @@ function PlanCard({ plan }: { plan: PricingPlan }) {
       <p className="bp-plan-role text-xs font-bold uppercase tracking-widest text-cyan-400">{plan.roleCategory}</p>
       <h3 className="mt-2 text-xl font-bold text-white">{plan.title}</h3>
       <p className="mt-3 text-3xl font-extrabold text-white">
-        {formatPlanAmount(monthly, DEFAULT_CURRENCY)}
+        {formatPlanAmount(monthly, currency)}
         {free ? null : <span className="text-base font-medium text-slate-400"> / month</span>}
       </p>
       <p className="mt-1 text-sm text-slate-400">
-        {free ? 'No card needed' : `Billed yearly${usdLabel ? ` · ${usdLabel}/month` : ''}`}
+        {free ? 'No card needed' : `${formatPlanAmount(planYearlyTotal(plan, currency), currency)} billed yearly`}
       </p>
       <p className="mt-4 text-base text-slate-300">{plan.description}</p>
       <ul className="mt-4 flex-1 space-y-2">
@@ -54,6 +53,7 @@ function PlanCard({ plan }: { plan: PricingPlan }) {
 }
 
 export function PricingPreview() {
+  const currency = 'USD' as const;
   const plans = PREVIEW_PLAN_IDS.map((id) => PRICING_PLANS.find((plan) => plan.id === id)).filter(
     (plan): plan is PricingPlan => Boolean(plan),
   );
@@ -77,11 +77,11 @@ export function PricingPreview() {
         </div>
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {plans.map((plan) => (
-            <PlanCard key={plan.id} plan={plan} />
+            <PlanCard key={plan.id} plan={plan} currency={currency} />
           ))}
         </div>
         <p className="mt-8 text-base text-slate-300">
-          Student, parent, district and enterprise plans, and prices in USD and INR, are on the{' '}
+          Student, parent, district and enterprise plans are on the{' '}
           <Link to="/pricing" className="font-bold text-cyan-400 underline-offset-4 hover:underline">
             full pricing page
           </Link>

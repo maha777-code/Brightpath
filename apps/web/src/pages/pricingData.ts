@@ -33,7 +33,6 @@ export interface PricingPlan {
   title: string;
   roleCategory: 'Students' | 'Teachers' | 'Tutor Centers' | 'Schools' | 'Parents' | 'Enterprise';
   isPro?: boolean;
-  priceINR: PlanPrice;
   priceUSD: PlanPrice;
   description: string;
   buttonText: string;
@@ -42,42 +41,38 @@ export interface PricingPlan {
   features: string[];
 }
 
-export type PriceCurrency = 'AED' | 'USD' | 'INR';
+export type PriceCurrency = 'USD';
 
-export const DEFAULT_CURRENCY: PriceCurrency = 'AED';
+export const PRICE_CURRENCIES: PriceCurrency[] = ['USD'];
 
-/** The dirham is pegged to the dollar; AED checkout bills the USD product in AED. */
-export const AED_PER_USD = 3.6725;
+/** Shown in prerendered HTML and before the visitor's currency is known; crawlers see one stable currency. */
+export const DEFAULT_CURRENCY: PriceCurrency = 'USD';
 
-function toAed(value: number | string): number | string {
-  return typeof value === 'number' ? Math.round(value * AED_PER_USD * 100) / 100 : value;
+export function planPrice(plan: PricingPlan, _currency: PriceCurrency = 'USD'): PlanPrice {
+  return plan.priceUSD;
 }
 
-export function planPrice(plan: PricingPlan, currency: PriceCurrency): PlanPrice {
-  if (currency === 'INR') return plan.priceINR;
-  if (currency === 'USD') return plan.priceUSD;
-  return { monthly: toAed(plan.priceUSD.monthly), annualMonthly: toAed(plan.priceUSD.annualMonthly) };
-}
-
-/** Yearly total for annual billing; AED is converted from the USD total so it matches checkout. */
+/** Yearly total for annual billing: twelve times the per-month annual price, which is what checkout charges. */
 export function planYearlyTotal(plan: PricingPlan, currency: PriceCurrency): number | string {
-  const base = currency === 'INR' ? plan.priceINR.annualMonthly : plan.priceUSD.annualMonthly;
+  const base = planPrice(plan, currency).annualMonthly;
   if (typeof base === 'string') return base;
-  const yearly = Math.round(base * 12 * 100) / 100;
-  return currency === 'AED' ? toAed(yearly) : yearly;
+  return Math.round(base * 12 * 100) / 100;
 }
 
-export function formatMoney(value: number, currency: PriceCurrency): string {
+export function formatMoney(value: number, _currency: PriceCurrency = 'USD'): string {
   const digits = Number.isInteger(value) ? 0 : 2;
-  if (currency === 'INR') return `₹${value.toLocaleString('en-IN')}`;
-  const amount = value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
-  return currency === 'USD' ? `$${amount}` : `AED ${amount}`;
+  return `$${value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 }
 
 /** "Free", "Custom", or a formatted amount. */
 export function formatPlanAmount(value: number | string, currency: PriceCurrency): string {
   if (typeof value === 'string') return value;
   return value === 0 ? 'Free' : formatMoney(value, currency);
+}
+
+/** USD price for copy every visitor sees, e.g. "$10". */
+export function formatAllCurrencies(plan: PricingPlan, period: keyof PlanPrice): string {
+  return formatPlanAmount(plan.priceUSD[period], 'USD');
 }
 
 export const PRICING_FILTERS = ['All Plans', 'Students', 'Teachers', 'Tutor Centers', 'Schools', 'Parents'] as const;
@@ -88,10 +83,9 @@ export const PRICING_PLANS: PricingPlan[] = [
     badge: 'STUDENT',
     title: 'Student Basic',
     roleCategory: 'Students',
-    priceINR: { monthly: 0, annualMonthly: 0 },
     priceUSD: { monthly: 0, annualMonthly: 0 },
-    description: 'Essential AI study assistance, flashcards, and homework help at no cost.',
-    buttonText: 'Get Started Free',
+    description: '7-day free trial with 120 MindVault tokens for study help, quizzes, and homework.',
+    buttonText: 'Start 7-day trial',
     buttonVariant: 'cyan',
     href: '/register',
     features: [
@@ -107,15 +101,14 @@ export const PRICING_PLANS: PricingPlan[] = [
     title: 'Student Pro',
     roleCategory: 'Students',
     isPro: true,
-    priceINR: { monthly: 199, annualMonthly: 149 },
-    priceUSD: { monthly: 4.99, annualMonthly: 3.99 },
-    description: 'Unlimited study assistance, exam preparation, and instant AI tutor responses.',
+    priceUSD: { monthly: 5, annualMonthly: 5 },
+    description: 'Study assistance with 400 MindVault tokens each month after a 7-day trial.',
     buttonText: 'Upgrade Student Pro',
     buttonVariant: 'cyan',
     href: '/register',
     features: [
-      'Unlimited AI generations',
-      'Unlimited Sharada AI tutor chats',
+      '400 MindVault tokens each month',
+      'Sharada AI tutor chats within the monthly token grant',
       'Full study history & PDF export',
       'Priority AI speed',
     ],
@@ -125,10 +118,9 @@ export const PRICING_PLANS: PricingPlan[] = [
     badge: 'TEACHER',
     title: 'Teacher Basic',
     roleCategory: 'Teachers',
-    priceINR: { monthly: 0, annualMonthly: 0 },
     priceUSD: { monthly: 0, annualMonthly: 0 },
-    description: 'Free forever tools for teachers to generate lesson plans, rubrics, and quizzes.',
-    buttonText: 'Start Free Plan',
+    description: '7-day free trial with 250 MindVault tokens for lesson plans, quizzes, and worksheets.',
+    buttonText: 'Start 7-day trial',
     buttonVariant: 'purple',
     href: '/register',
     features: [
@@ -145,14 +137,13 @@ export const PRICING_PLANS: PricingPlan[] = [
     title: 'Teacher Pro',
     roleCategory: 'Teachers',
     isPro: true,
-    priceINR: { monthly: 699, annualMonthly: 499 },
-    priceUSD: { monthly: 12.99, annualMonthly: 9.99 },
-    description: 'The full toolkit for educators, with your own textbooks and syllabus behind every tool.',
+    priceUSD: { monthly: 10, annualMonthly: 10 },
+    description: 'The full educator toolkit with 800 MindVault tokens each month.',
     buttonText: 'Upgrade Teacher Pro',
     buttonVariant: 'purple',
     href: '/register',
     features: [
-      'Unlimited AI lesson plan & quiz generation',
+      '800 MindVault tokens each month for lesson plans, quizzes, and other AI jobs',
       `${TEACHER_PRO_TOOL_COUNT} AI tools, including Curriculum & Textbook Studio`,
       'Textbook & syllabus PDFs up to 80 MB',
       songsPerWeek(PLUS_SONGS_PER_WEEK),
@@ -165,10 +156,9 @@ export const PRICING_PLANS: PricingPlan[] = [
     badge: 'PARENT',
     title: 'Parent Basic',
     roleCategory: 'Parents',
-    priceINR: { monthly: 0, annualMonthly: 0 },
     priceUSD: { monthly: 0, annualMonthly: 0 },
-    description: 'Monitor student progress and generate practice quizzes for home study.',
-    buttonText: 'Start Free',
+    description: '7-day free trial with 150 MindVault tokens for progress checks and practice sets.',
+    buttonText: 'Start 7-day trial',
     buttonVariant: 'amber',
     href: '/register',
     features: [
@@ -184,15 +174,14 @@ export const PRICING_PLANS: PricingPlan[] = [
     title: 'Parent Pro',
     roleCategory: 'Parents',
     isPro: true,
-    priceINR: { monthly: 399, annualMonthly: 299 },
-    priceUSD: { monthly: 8.99, annualMonthly: 6.99 },
-    description: 'Deeper insights into your children’s strengths, weaknesses, and personalized study sets.',
+    priceUSD: { monthly: 10, annualMonthly: 10 },
+    description: 'Family study tools with 700 MindVault tokens each month.',
     buttonText: 'Upgrade Parent Pro',
     buttonVariant: 'amber',
     href: '/register',
     features: [
       'Multi-child activity tracking',
-      'Unlimited practice set generations',
+      '700 MindVault tokens each month',
       'Weekly weakness & improvement reports',
       'Custom tutor prompts & study plans',
       'Priority support',
@@ -201,15 +190,16 @@ export const PRICING_PLANS: PricingPlan[] = [
   {
     id: 'tutor-center',
     badge: 'TUTOR CENTER',
-    title: 'Academy Starter',
+    title: 'Tutor Center',
     roleCategory: 'Tutor Centers',
-    priceINR: { monthly: 2499, annualMonthly: 1999 },
-    priceUSD: { monthly: 49, annualMonthly: 39 },
+    priceUSD: { monthly: 79, annualMonthly: 79 },
     description: 'Built for coaching institutes and learning centers with multiple instructors.',
     buttonText: 'Launch Academy Plan',
     buttonVariant: 'emerald',
     href: '/register',
     features: [
+      '7-day trial with 800 shared tokens',
+      '6,000 MindVault tokens each month',
       'Up to 50 tutor and student accounts',
       'Centralized student analytics',
       'Batch quiz & test generation',
@@ -218,37 +208,18 @@ export const PRICING_PLANS: PricingPlan[] = [
     ],
   },
   {
-    id: 'tutor-center-pro',
-    badge: 'TUTOR CENTER PRO',
-    title: 'Academy Pro',
-    roleCategory: 'Tutor Centers',
-    isPro: true,
-    priceINR: { monthly: 4999, annualMonthly: 3999 },
-    priceUSD: { monthly: 99, annualMonthly: 79 },
-    description: 'Unlimited scale for growing coaching institutes requiring team collaboration.',
-    buttonText: 'Upgrade Academy Pro',
-    buttonVariant: 'emerald',
-    href: '/register',
-    features: [
-      'Up to 50 tutor and student accounts',
-      'Unlimited student performance insights',
-      'White-labeled student portal & exports',
-      'Dedicated account onboarding',
-      'Priority AI speed',
-    ],
-  },
-  {
     id: 'school',
     badge: 'SCHOOL',
     title: 'School Campus',
     roleCategory: 'Schools',
-    priceINR: { monthly: 14999, annualMonthly: 11999 },
-    priceUSD: { monthly: 299, annualMonthly: 249 },
+    priceUSD: { monthly: 249, annualMonthly: 249 },
     description: 'Complete campus deployment with admin controls and role-based privacy for every user.',
     buttonText: 'Deploy to School',
     buttonVariant: 'cyan',
     href: '/contact',
     features: [
+      '7-day trial with 2,000 shared tokens',
+      '25,000 MindVault tokens each month',
       'Up to 200 teacher and student accounts',
       'Admin dashboard & analytics',
       'Class and parent invite codes',
@@ -262,13 +233,14 @@ export const PRICING_PLANS: PricingPlan[] = [
     title: 'District / Large Campus',
     roleCategory: 'Schools',
     isPro: true,
-    priceINR: { monthly: 29999, annualMonthly: 24999 },
-    priceUSD: { monthly: 599, annualMonthly: 499 },
+    priceUSD: { monthly: 499, annualMonthly: 499 },
     description: 'Full enterprise license for entire school districts, networks, and colleges.',
     buttonText: 'Upgrade District Pro',
     buttonVariant: 'purple',
     href: '/contact',
     features: [
+      '7-day trial with 4,000 shared tokens',
+      '60,000 MindVault tokens each month',
       'Unlimited Teacher & Student licenses',
       'Custom curriculum mapping & AI alignment',
       'Custom school branding',
@@ -282,7 +254,6 @@ export const PRICING_PLANS: PricingPlan[] = [
     title: 'Custom Enterprise',
     roleCategory: 'Enterprise',
     isPro: true,
-    priceINR: { monthly: 'Custom', annualMonthly: 'Custom' },
     priceUSD: { monthly: 'Custom', annualMonthly: 'Custom' },
     description: 'Custom rollouts and bespoke educational tools for large school networks.',
     buttonText: 'Contact Sales / Custom Quote',

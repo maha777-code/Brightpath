@@ -4,6 +4,8 @@ import { Loader2, RefreshCw } from 'lucide-react';
 import { GAMIFIED_VIDEO_STORAGE_KEY, type GamifiedVideoSpec } from '@brightpath/shared';
 import { api } from '@/lib/api';
 import { CURRICULUM_STUDIO_PATH } from '@/pages/tools/CurriculumTextbookStudio';
+import { TokenCostNotice } from '@/components/billing/TokenCostNotice';
+import { FIXED_TOKEN_COSTS } from '@brightpath/shared';
 
 function studioHref(params: URLSearchParams) {
   const next = new URLSearchParams();
@@ -20,11 +22,13 @@ export default function GamifiedVideoPage() {
   const subtopicId = params.get('subtopicId') || undefined;
   const [spec, setSpec] = useState<GamifiedVideoSpec | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [started, setStarted] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
+    if (!started) return;
     setLoading(true);
     setError(null);
     setSpec(null);
@@ -51,7 +55,7 @@ export default function GamifiedVideoPage() {
     return () => {
       cancelled = true;
     };
-  }, [chapterId, subtopicId, attempt]);
+  }, [chapterId, subtopicId, attempt, started]);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
@@ -73,7 +77,21 @@ export default function GamifiedVideoPage() {
 
   return (
     <div className="fixed inset-0 z-[200] flex flex-col bg-[#f8f9fa] text-[#202124]">
-      {loading ? (
+      {!started ? (
+        <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 text-center">
+          <h1 className="text-xl font-medium">Build a gamified video</h1>
+          <div className="w-full max-w-md text-left">
+            <TokenCostNotice cost={FIXED_TOKEN_COSTS.lesson_video} jobLabel="This video" />
+          </div>
+          <button
+            type="button"
+            onClick={() => setStarted(true)}
+            className="rounded-lg bg-[#1a73e8] px-4 py-2 text-sm font-semibold text-white"
+          >
+            Start video
+          </button>
+        </div>
+      ) : loading ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
           <Loader2 className="h-8 w-8 animate-spin text-[#1a73e8]" />
           <h1 className="text-xl font-medium">Building the game from your textbook</h1>

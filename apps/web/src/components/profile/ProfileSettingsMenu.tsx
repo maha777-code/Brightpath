@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Building2, ChevronRight, CreditCard, LogOut, Moon, Settings, Sparkles, SunMedium } from 'lucide-react';
 import { useColorTheme, type ColorTheme } from '@/context/ColorTheme';
@@ -105,7 +106,10 @@ export function ProfileSettingsMenu({ expand = 'up' }: { expand?: 'up' | 'down' 
   const { userName, schoolName } = useDisplayUser();
   const [open, setOpen] = useState(false);
   const [billing, setBilling] = useState<{ interval: string | null; nextBillingDate: string | null; planType: string | null } | null>(null);
+  const [tokens, setTokens] = useState<{ balance: number; grantAmount: number; grantKind: 'trial' | 'monthly'; warn: boolean; exhausted: boolean; dailyCap: number | null; dailyUsed: number } | null>(null);
+  const [panelStyle, setPanelStyle] = useState<CSSProperties>({});
   const rootRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
 
   const activePlan = billing?.planType ?? organization?.planType ?? planType ?? user?.planType ?? null;
@@ -125,15 +129,76 @@ export function ProfileSettingsMenu({ expand = 'up' }: { expand?: 'up' | 'down' 
         });
       })
       .catch(() => undefined);
+    api
+      .tokenBalance()
+      .then((res) => {
+        if (!cancelled) setTokens(res);
+      })
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
   }, [role]);
 
+  const placePanel = useCallback(() => {
+    const root = rootRef.current;
+    const panel = panelRef.current;
+    if (!root || !panel) return;
+
+    const anchor = root.getBoundingClientRect();
+    const margin = 12;
+    const gap = 8;
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const width = Math.min(panel.offsetWidth || 384, viewportWidth - margin * 2);
+    let left = anchor.left;
+    if (left + width > viewportWidth - margin) left = viewportWidth - margin - width;
+    left = Math.max(margin, left);
+
+    if (expand === 'up') {
+      const maxHeight = Math.max(180, anchor.top - gap - margin);
+      setPanelStyle({
+        position: 'fixed',
+        left,
+        width,
+        top: 'auto',
+        bottom: viewportHeight - anchor.top + gap,
+        maxHeight,
+        zIndex: 80,
+      });
+      return;
+    }
+
+    const maxHeight = Math.max(180, viewportHeight - anchor.bottom - gap - margin);
+    setPanelStyle({
+      position: 'fixed',
+      left,
+      width,
+      top: anchor.bottom + gap,
+      bottom: 'auto',
+      maxHeight,
+      zIndex: 80,
+    });
+  }, [expand]);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    placePanel();
+    const onReposition = () => placePanel();
+    window.addEventListener('resize', onReposition);
+    window.addEventListener('scroll', onReposition, true);
+    return () => {
+      window.removeEventListener('resize', onReposition);
+      window.removeEventListener('scroll', onReposition, true);
+    };
+  }, [open, placePanel, billing, userName, schoolName]);
+
   useEffect(() => {
     if (!open) return;
     const onPointer = (event: MouseEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      if (rootRef.current?.contains(target) || panelRef.current?.contains(target)) return;
+      setOpen(false);
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false);
@@ -192,124 +257,143 @@ export function ProfileSettingsMenu({ expand = 'up' }: { expand?: 'up' | 'down' 
         </span>
       </button>
 
-      {open ? (
-        <div id={menuId} className="mv-acct" role="menu" aria-label="Account and settings">
-          <div className="mv-acct-head">
-            <span className="mv-acct-avatar" aria-hidden="true">
-              {initials(userName)}
-            </span>
-            <div className="mv-acct-id">
-              <p className="mv-acct-name">{userName}</p>
-              {email ? <p className="mv-acct-email">{email}</p> : null}
-            </div>
-            <span className="mv-acct-badge" data-pro={basic ? undefined : ''}>
-              {basic ? null : <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />}
-              {title}
-            </span>
-          </div>
-
-          <dl className="mv-acct-facts">
-            <div>
-              <dt>Role</dt>
-              <dd>{ROLE_LABEL[role ?? ''] ?? role ?? '—'}</dd>
-            </div>
-            {school ? (
-              <div>
-                <dt>School</dt>
-                <dd>{school}</dd>
+      {open
+        ? createPortal(
+            <div
+              ref={panelRef}
+              id={menuId}
+              className="mv-acct"
+              role="menu"
+              aria-label="Account and settings"
+              style={panelStyle}
+            >
+              <div className="mv-acct-head">
+                <span className="mv-acct-avatar" aria-hidden="true">
+                  {initials(userName)}
+                </span>
+                <div className="mv-acct-id">
+                  <p className="mv-acct-name">{userName}</p>
+                  {email ? <p className="mv-acct-email">{email}</p> : null}
+                </div>
+                <span className="mv-acct-badge" data-pro={basic ? undefined : ''}>
+                  {basic ? null : <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />}
+                  {title}
+                </span>
               </div>
-            ) : null}
-            {subject ? (
-              <div>
-                <dt>Subject</dt>
-                <dd>{subject}</dd>
-              </div>
-            ) : null}
-            <div>
-              <dt>Member since</dt>
-              <dd>{memberSince}</dd>
-            </div>
-          </dl>
 
-          <div className="mv-acct-plan">
-            <p className="mv-acct-plan-kicker">Plan &amp; billing</p>
-            <p className="mv-acct-plan-title">
-              {title}
-              {interval ? <span>{interval}</span> : null}
-            </p>
+              <dl className="mv-acct-facts">
+                <div>
+                  <dt>Role</dt>
+                  <dd>{ROLE_LABEL[role ?? ''] ?? role ?? '—'}</dd>
+                </div>
+                {school ? (
+                  <div>
+                    <dt>School</dt>
+                    <dd>{school}</dd>
+                  </div>
+                ) : null}
+                {subject ? (
+                  <div>
+                    <dt>Subject</dt>
+                    <dd>{subject}</dd>
+                  </div>
+                ) : null}
+                <div>
+                  <dt>Member since</dt>
+                  <dd>{memberSince}</dd>
+                </div>
+              </dl>
+
+              <div className="mv-acct-plan">
+                <p className="mv-acct-plan-kicker">Plan &amp; billing</p>
+                <p className="mv-acct-plan-title">
+                  {title}
+                  {interval ? <span>{interval}</span> : null}
+                </p>
             <p className="mv-acct-plan-meta">
               {basic ? 'Free plan, no renewal charge.' : resetCopy(billing?.nextBillingDate)}
             </p>
-            <button type="button" className="mv-acct-plan-link" onClick={basic ? goPricing : () => void manage()}>
-              {basic ? 'Upgrade to Pro' : 'Manage subscription'}
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </div>
-
-          <p className="mv-acct-label">Account</p>
-          <div className="mv-acct-list">
-            {basic ? null : (
-              <MenuRow
-                icon={<CreditCard className="h-4 w-4" />}
-                tone="violet"
-                label="Billing & invoices"
-                detail="Payment method and receipts"
-                onClick={() => void manage()}
-              />
-            )}
-            <MenuRow
-              icon={<Sparkles className="h-4 w-4" />}
-              tone="blue"
-              label="Plans & pricing"
-              detail="Compare every plan"
-              onClick={goPricing}
-            />
-            {adminSettings ? (
-              <MenuRow
-                icon={<Building2 className="h-4 w-4" />}
-                tone="amber"
-                label={adminSettings.label}
-                onClick={() => navigate(adminSettings.path)}
-              />
+            {tokens ? (
+              <p className="mv-acct-plan-meta">
+                {tokens.balance.toLocaleString('en-US')} of {tokens.grantAmount.toLocaleString('en-US')} tokens left
+                {tokens.grantKind === 'trial' ? ' in this trial' : ' this month'}.
+                {tokens.dailyCap != null ? ` ${tokens.dailyUsed} of ${tokens.dailyCap} used today.` : ''}
+                {tokens.warn ? ' 20% or less remaining.' : ''}
+                {tokens.exhausted ? ' AI jobs are paused until you choose a plan.' : ''}
+              </p>
             ) : null}
-          </div>
-
-          <p className="mv-acct-label">Appearance</p>
-          <div className="mv-acct-seg" role="radiogroup" aria-label="Theme">
-            {THEMES.map((option) => {
-              const selected = theme === option.id;
-              const Icon = option.icon;
-              return (
-                <button
-                  key={option.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  className="mv-acct-seg-btn"
-                  onClick={() => setTheme(option.id)}
-                >
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                  {option.label}
+                <button type="button" className="mv-acct-plan-link" onClick={basic ? goPricing : () => void manage()}>
+                  {basic ? 'Upgrade to Pro' : 'Manage subscription'}
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
-              );
-            })}
-          </div>
+              </div>
 
-          <button
-            type="button"
-            role="menuitem"
-            className="mv-acct-logout"
-            onClick={() => {
-              setOpen(false);
-              logout();
-              navigate('/login');
-            }}
-          >
-            <LogOut className="h-4 w-4" aria-hidden="true" />
-            Log out
-          </button>
-        </div>
-      ) : null}
+              <p className="mv-acct-label">Account</p>
+              <div className="mv-acct-list">
+                {basic ? null : (
+                  <MenuRow
+                    icon={<CreditCard className="h-4 w-4" />}
+                    tone="violet"
+                    label="Billing & invoices"
+                    detail="Payment method and receipts"
+                    onClick={() => void manage()}
+                  />
+                )}
+                <MenuRow
+                  icon={<Sparkles className="h-4 w-4" />}
+                  tone="blue"
+                  label="Plans & pricing"
+                  detail="Compare every plan"
+                  onClick={goPricing}
+                />
+                {adminSettings ? (
+                  <MenuRow
+                    icon={<Building2 className="h-4 w-4" />}
+                    tone="amber"
+                    label={adminSettings.label}
+                    onClick={() => navigate(adminSettings.path)}
+                  />
+                ) : null}
+              </div>
+
+              <p className="mv-acct-label">Appearance</p>
+              <div className="mv-acct-seg" role="radiogroup" aria-label="Theme">
+                {THEMES.map((option) => {
+                  const selected = theme === option.id;
+                  const Icon = option.icon;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      className="mv-acct-seg-btn"
+                      onClick={() => setTheme(option.id)}
+                    >
+                      <Icon className="h-4 w-4" aria-hidden="true" />
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                role="menuitem"
+                className="mv-acct-logout"
+                onClick={() => {
+                  setOpen(false);
+                  logout();
+                  navigate('/login');
+                }}
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                Log out
+              </button>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

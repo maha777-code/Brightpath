@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom';
-import { DEFAULT_CURRENCY, FREE_TOOL_COUNT, PRICING_PLANS, formatPlanAmount, planPrice } from '@/pages/pricingData';
+import { FREE_TOOL_COUNT, PRICING_PLANS, formatPlanAmount, planPrice, type PriceCurrency } from '@/pages/pricingData';
 
-function yearlyMonthlyPrice(planId: string): string {
+function yearlyMonthlyPrice(planId: string, currency: PriceCurrency): string {
   const plan = PRICING_PLANS.find((p) => p.id === planId);
-  return plan ? formatPlanAmount(planPrice(plan, DEFAULT_CURRENCY).annualMonthly, DEFAULT_CURRENCY) : '';
+  return plan ? formatPlanAmount(planPrice(plan, currency).annualMonthly, currency) : '';
 }
 
 type StackCard = {
@@ -21,7 +21,7 @@ type StackCard = {
   light: { image: string; imageAlt: string; label: string; tone: 'blue' | 'amber' | 'green' };
 };
 
-const CARDS: StackCard[] = [
+const stackCards = (currency: PriceCurrency): StackCard[] => [
   {
     id: 'schools',
     anchorId: 'for-schools',
@@ -35,7 +35,7 @@ const CARDS: StackCard[] = [
     ],
     imageLeft: false,
     eager: true,
-    stat: { value: `From ${yearlyMonthlyPrice('school')}`, label: 'per month for a school campus, billed yearly' },
+    stat: { value: `From ${yearlyMonthlyPrice('school', currency)}`, label: 'per month for a school campus, billed yearly' },
     cta: { label: 'Book a school walkthrough', href: '/contact', note: 'See every school plan on the pricing page.', accent: true },
     light: {
       image: '/landing/schools.jpg',
@@ -58,7 +58,7 @@ const CARDS: StackCard[] = [
     ],
     imageLeft: true,
     stat: { value: `${FREE_TOOL_COUNT} AI tools`, label: 'free to start, no card needed' },
-    cta: { label: 'Start free as a teacher', href: '/register', note: `Teacher Pro is ${yearlyMonthlyPrice('teacher-pro')}/month, billed yearly.` },
+    cta: { label: 'Start free as a teacher', href: '/register', note: `Teacher Pro is ${yearlyMonthlyPrice('teacher-pro', currency)}/month, billed yearly.` },
     light: {
       image: '/landing/teachers.jpg',
       imageAlt: 'A teacher with a tablet beside a smart board quiz as students from many backgrounds raise their hands',
@@ -80,7 +80,7 @@ const CARDS: StackCard[] = [
     ],
     imageLeft: false,
     stat: { value: 'Free', label: 'Student Basic and Parent Basic plans' },
-    cta: { label: 'Start learning free', href: '/register', note: `Student Pro is ${yearlyMonthlyPrice('student-pro')}/month, billed yearly.` },
+    cta: { label: 'Start learning free', href: '/register', note: `Student Pro is ${yearlyMonthlyPrice('student-pro', currency)}/month, billed yearly.` },
     light: {
       image: '/landing/students.jpg',
       imageAlt: 'A mother and her two children playing a learning game on a laptop at home',
@@ -157,6 +157,7 @@ function CardShowcase({ card }: { card: StackCard }) {
 }
 
 export function CardStackSection() {
+  const cards = stackCards('USD');
   return (
     <section id="how-it-works" className="bp-stack-section w-full px-6 py-20 lg:px-12">
       <h2
@@ -167,7 +168,7 @@ export function CardStackSection() {
       </h2>
 
       <div className="bp-stack-list relative space-y-12 pb-24">
-        {CARDS.map((card, index) => {
+        {cards.map((card, index) => {
           const topOffset = 96 + index * 16;
 
           return (

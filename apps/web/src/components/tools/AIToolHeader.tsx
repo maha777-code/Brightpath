@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { AIToolSurface } from '@/components/tools/AIToolSurface';
 import { TOOL_WIZARD_CONTENT, TOOL_WIZARD_FRAME } from '@/components/tools/toolTheme';
+import { TokenCostNotice } from '@/components/billing/TokenCostNotice';
+import { FIXED_TOKEN_COSTS } from '@brightpath/shared';
 
 export function AIToolHeader({
   toolName,
@@ -63,6 +65,20 @@ export function AIToolHeader({
       onClose={handleClose}
       contentClassName={contentClassName}
     >
+      <div className="px-4 pt-3 sm:px-6">
+        <TokenCostNotice
+          cost={
+            /song/i.test(toolName)
+              ? FIXED_TOKEN_COSTS.song_lyrics
+              : /podcast/i.test(toolName)
+                ? FIXED_TOKEN_COSTS.podcast_audio
+                : /video/i.test(toolName)
+                  ? FIXED_TOKEN_COSTS.lesson_video
+                  : undefined
+          }
+          jobLabel={/song/i.test(toolName) ? 'Song lyrics' : /podcast/i.test(toolName) ? 'Podcast audio' : /video/i.test(toolName) ? 'Video' : undefined}
+        />
+      </div>
       {children}
     </AIToolSurface>
   );

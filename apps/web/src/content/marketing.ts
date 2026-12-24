@@ -8,19 +8,17 @@ import {
   AI_TOOL_COUNT,
   FREE_TOOL_COUNT,
   PRICING_PLANS,
-  formatPlanAmount,
-  planPrice,
+  formatAllCurrencies,
   songsPerWeek,
 } from '../pages/pricingData';
 
 export { AI_TOOL_COUNT, FREE_TOOL_COUNT };
 
-function aedPerMonth(planId: string): string {
+/** Per-month price on annual billing in USD, since this copy is the same for every visitor. */
+function pricePerMonth(planId: string): string {
   const plan = PRICING_PLANS.find((p) => p.id === planId);
-  return plan ? formatPlanAmount(planPrice(plan, 'AED').annualMonthly, 'AED') : '';
+  return plan ? formatAllCurrencies(plan, 'annualMonthly') : '';
 }
-
-const TEACHER_PRO_AED = aedPerMonth('teacher-pro');
 
 export const SITE_URL = 'https://mindvault.academy';
 export const SUPPORT_EMAIL = 'customersupport@mindvault.academy';
@@ -90,7 +88,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: 'How much does it cost?',
     answer:
-      `${FREE_TOOL_COUNT} of the ${AI_TOOL_COUNT} AI tools are free to start, including ${songsPerWeek(FREE_SONGS_PER_WEEK)}. The Curriculum & Textbook Studio is part of Teacher Pro, which is ${TEACHER_PRO_AED}/month billed yearly (US$9.99), and Classroom comes with school and academy accounts. Tutoring-center plans start at ${aedPerMonth('tutor-center')}/month and school plans at ${aedPerMonth('school')}/month, billed yearly. See the pricing page for every plan, in AED, USD and INR.`,
+      `${FREE_TOOL_COUNT} of the ${AI_TOOL_COUNT} AI tools are free to start, including ${songsPerWeek(FREE_SONGS_PER_WEEK)}. The Curriculum & Textbook Studio is part of Teacher Pro, which is ${pricePerMonth('teacher-pro')} a month billed yearly, and Classroom comes with school and academy accounts. Tutoring-center plans start at ${pricePerMonth('tutor-center')} a month and school plans at ${pricePerMonth('school')} a month, billed yearly. See the pricing page for every plan in USD. Each account starts with a 7-day token trial.`,
   },
   {
     question: 'Can we try it before buying for the whole school?',
@@ -124,7 +122,7 @@ export const COMPARISON_ROWS: ComparisonRow[] = [
   },
   {
     feature: 'Indian and Gulf classrooms',
-    mindvault: 'English, Hindi and Arabic (right-to-left) interface; AED, USD and INR pricing',
+    mindvault: 'English, Hindi and Arabic (right-to-left) interface; USD pricing',
     generic: 'Mostly English-first, USD pricing',
   },
   {
@@ -134,7 +132,7 @@ export const COMPARISON_ROWS: ComparisonRow[] = [
   },
   {
     feature: 'Price to start',
-    mindvault: `Free plan with ${FREE_TOOL_COUNT} AI tools; Pro from ${TEACHER_PRO_AED}/month`,
+    mindvault: `Free plan with ${FREE_TOOL_COUNT} AI tools; Pro from ${pricePerMonth('teacher-pro')} a month`,
     generic: 'Free tiers vary; paid plans priced per user',
   },
 ];
@@ -156,7 +154,7 @@ export const TRUST_FACTS: TrustFact[] = [
   },
   {
     title: 'Transparent pricing',
-    detail: 'Every plan and price is published on our pricing page, in AED, USD and INR.',
+    detail: 'Every plan and price is published on our pricing page, in USD.',
   },
   {
     title: 'Real people to talk to',
@@ -215,13 +213,13 @@ export const PUBLIC_PAGES: PublicPage[] = [
     path: '/',
     title: 'MindVault — AI teaching assistant that follows your syllabus',
     description:
-      `Lesson plans, quizzes, worksheets, slides, songs and podcasts grounded in your own textbooks. ${AI_TOOL_COUNT} AI tools for teachers, students, parents and schools, ${FREE_TOOL_COUNT} free to start; Teacher Pro from ${TEACHER_PRO_AED}/month.`,
+      `Lesson plans, quizzes, worksheets, slides, songs and podcasts grounded in your own textbooks. ${AI_TOOL_COUNT} AI tools for teachers, students, parents and schools, ${FREE_TOOL_COUNT} free to start on the free plan.`,
   },
   {
     path: '/pricing',
     title: 'MindVault pricing — free plans, Teacher Pro, academies and schools',
     description:
-      `Published prices for every MindVault plan in AED, USD and INR: free plans for students, teachers and parents, Teacher Pro from ${TEACHER_PRO_AED}/month, academy plans from ${aedPerMonth('tutor-center')}/month and school plans from ${aedPerMonth('school')}/month.`,
+      'Published USD prices for every MindVault plan: 7-day token trials for students, teachers and parents, plus Teacher Pro, academy and school plans, billed monthly or yearly.',
   },
   {
     path: '/ai-tools',
@@ -232,7 +230,7 @@ export const PUBLIC_PAGES: PublicPage[] = [
     path: '/compare',
     title: 'MindVault vs generic AI chatbots for teaching',
     description:
-      'How MindVault differs from general-purpose AI chat tools: syllabus grounding, classroom-ready formats, audio lessons, role-based school workspaces, Hindi and Arabic support, and AED, USD and INR pricing.',
+      'How MindVault differs from general-purpose AI chat tools: syllabus grounding, classroom-ready formats, audio lessons, role-based school workspaces, Hindi and Arabic support, and USD pricing.',
   },
   {
     path: '/faq',

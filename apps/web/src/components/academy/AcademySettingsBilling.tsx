@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, CreditCard, Loader2, Palette, Upload } from 'lucide-react';
-import { RAZORPAY_PLAN_AMOUNTS_INR, STRIPE_PLAN_PRICES, type OrganizationPublic } from '@brightpath/shared';
+import { STRIPE_PLAN_PRICES, USD_PLAN_PRICES, type OrganizationPublic } from '@brightpath/shared';
 import { api } from '@/lib/api';
+import { useTokenBalance } from '@/lib/tokenBalance';
 import { readExportWatermark, writeExportWatermark } from '@/lib/exportWatermark';
 import type { AcademyStats } from '@/components/academy/AcademyHome';
 
@@ -9,13 +10,18 @@ type Tab = 'billing' | 'branding';
 
 const TIERS = ['tutor_center_pro', 'school_enterprise'] as const;
 
-function inr(paise: number) {
-  return new Intl.NumberFormat('en-IN', {
+function usd(amount: number) {
+  return new Intl.NumberFormat('en-US', {
     style: 'currency',
-    currency: 'INR',
+    currency: 'USD',
     maximumFractionDigits: 0,
-  }).format(paise / 100);
+  }).format(amount);
 }
+
+const TIER_PRICE = {
+  tutor_center_pro: USD_PLAN_PRICES['tutor-center'],
+  school_enterprise: USD_PLAN_PRICES.school,
+} as const;
 
 function planLabel(planType: string | undefined) {
   if (!planType) return 'No plan';
@@ -34,6 +40,7 @@ export function AcademySettingsBilling({
   stats: AcademyStats | null;
   onChangePlan: () => void;
 }) {
+  const tokens = useTokenBalance();
   const [activeTab, setActiveTab] = useState<Tab>('billing');
   const [academyName, setAcademyName] = useState(organization?.name ?? '');
   const [primaryColor, setPrimaryColor] = useState(organization?.primaryColor ?? '#5B46BA');
@@ -160,7 +167,7 @@ export function AcademySettingsBilling({
               </div>
               <h3 className="mt-2 text-2xl font-bold text-white">{planLabel(organization?.planType)}</h3>
               <p className="mt-1 text-sm text-slate-400">
-                {seatsTotal} seats included · AI tools for this center · Priority checkout through Stripe or Razorpay
+                {seatsTotal} seats included · AI tools for this center · USD checkout
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
@@ -208,7 +215,9 @@ export function AcademySettingsBilling({
                   <div className="h-full w-0 rounded-full bg-purple-500" />
                 </div>
                 <p className="mt-1 text-xs text-slate-500">
-                  This plan has no stored monthly credit cap. Counts come from quizzes and worksheets.
+                  {tokens
+                    ? `${tokens.balance.toLocaleString('en-US')} of ${tokens.grantAmount.toLocaleString('en-US')} tokens left${tokens.grantKind === 'trial' ? ' in this trial' : ' this month'}.`
+                    : 'Token balance loads from the shared academy wallet.'}
                 </p>
               </div>
             </section>
@@ -219,7 +228,7 @@ export function AcademySettingsBilling({
             <div className="grid gap-4 md:grid-cols-2">
               {TIERS.map((tier) => {
                 const current = organization?.planType === tier;
-                const price = RAZORPAY_PLAN_AMOUNTS_INR[tier];
+                const price = TIER_PRICE[tier];
                 return (
                   <div
                     key={tier}
@@ -229,7 +238,7 @@ export function AcademySettingsBilling({
                   >
                     <p className="text-sm font-bold text-white">{planLabel(tier)}</p>
                     <p className="mt-1 text-xs text-slate-400">
-                      {price ? `${inr(price.monthly)} / month · ${inr(price.yearly)} / year` : 'Contact sales'}
+                      {price ? `${usd(price.monthly)} / month · ${usd(price.annualMonthly * 12)} / year` : 'Contact sales'}
                     </p>
                     {current ? (
                       <p className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-cyan-300">
@@ -253,7 +262,7 @@ export function AcademySettingsBilling({
           <section className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
             <h3 className="text-lg font-bold text-white">Payment Methods</h3>
             <p className="mt-1 text-sm text-slate-400">
-              Checkout opens Stripe or Razorpay for {planLabel(organization?.planType)}.
+              Checkout opens USD billing for {planLabel(organization?.planType)}.
             </p>
             <button
               type="button"
@@ -267,7 +276,7 @@ export function AcademySettingsBilling({
           <section className="rounded-2xl border border-slate-800 bg-slate-900 p-6">
             <h3 className="mb-4 text-lg font-bold text-white">Billing History & Invoices</h3>
             <p className="text-sm text-slate-400">
-              Receipts are issued by Stripe or Razorpay. This center does not have invoices stored yet.
+              Receipts are issued after USD checkout. This center does not have invoices stored yet.
             </p>
           </section>
         </div>

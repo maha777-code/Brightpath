@@ -18,6 +18,7 @@ import { AcademyHome, type AcademyStats } from '@/components/academy/AcademyHome
 import { AcademyAnalytics } from '@/components/academy/AcademyAnalytics';
 import { AcademySettingsBilling } from '@/components/academy/AcademySettingsBilling';
 import { AppSidebar } from '@/components/layout/AppSidebar';
+import { TokenBalanceBanner } from '@/components/billing/TokenBalanceBanner';
 import { ClassroomLinks } from '@/components/roster/ClassroomLinks';
 
 type Panel = 'home' | 'tools' | 'people' | 'courses' | 'analytics' | 'settings';
@@ -69,6 +70,7 @@ export default function CenterDashboard() {
         />
 
         <div className="min-w-0 flex-1 pt-16 md:pt-0">
+          <TokenBalanceBanner />
           <header className="flex items-center gap-3 border-b border-slate-800 px-4 py-4 md:px-8">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-cyan-400">Academy</p>

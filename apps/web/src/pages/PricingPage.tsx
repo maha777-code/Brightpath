@@ -7,7 +7,6 @@ import { Footer } from '@/components/Footer';
 import { useAuth } from '@/context/AuthContext';
 import { api } from '@/lib/api';
 import {
-  DEFAULT_CURRENCY,
   PRICING_FILTERS,
   PRICING_PLANS,
   buttonVariantClass,
@@ -17,12 +16,6 @@ import {
   type PriceCurrency,
   type PricingPlan,
 } from '@/pages/pricingData';
-
-const CURRENCY_OPTIONS: { id: PriceCurrency; label: string }[] = [
-  { id: 'AED', label: '🇦🇪 AED (د.إ)' },
-  { id: 'USD', label: '🌐 USD ($)' },
-  { id: 'INR', label: '🇮🇳 INR (₹)' },
-];
 
 function formatPrice(plan: PricingPlan, currency: PriceCurrency, isAnnual: boolean) {
   const price = planPrice(plan, currency);
@@ -43,7 +36,7 @@ export default function PricingPage() {
   const focusPlan = PRICING_PLANS.find((plan) => plan.id === searchParams.get('plan')) ?? null;
   const returnPath = focusPlan ? `/pricing?plan=${focusPlan.id}` : '/pricing';
   const [isAnnual, setIsAnnual] = useState(true);
-  const [currency, setCurrency] = useState<PriceCurrency>(DEFAULT_CURRENCY);
+  const currency = 'USD' as const;
   const [activeRole, setActiveRole] = useState<string>(focusPlan?.roleCategory ?? 'All Plans');
   const [busyPlan, setBusyPlan] = useState<string | null>(null);
   const [planError, setPlanError] = useState<{ planId: string; message: string } | null>(null);
@@ -110,22 +103,6 @@ export default function PricingPage() {
       </div>
 
       <div className="mb-8 flex flex-wrap items-center justify-center gap-6">
-        <div className="flex items-center rounded-xl border border-slate-800 bg-slate-900 p-1" role="group" aria-label="Currency">
-          {CURRENCY_OPTIONS.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              onClick={() => setCurrency(option.id)}
-              aria-pressed={currency === option.id}
-              className={`cursor-pointer appearance-none rounded-lg border-0 px-3 py-1.5 text-xs font-bold transition-all ${
-                currency === option.id ? 'bg-cyan-500 text-slate-950 shadow' : 'bg-transparent text-slate-400 hover:text-white'
-              }`}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-
         <div className="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-900 px-4 py-2">
           <span className={`text-xs font-semibold ${!isAnnual ? 'text-white' : 'text-slate-400'}`}>Monthly</span>
           <button
@@ -139,18 +116,9 @@ export default function PricingPage() {
           </button>
           <div className="flex items-center gap-1.5">
             <span className={`text-xs font-semibold ${isAnnual ? 'text-white' : 'text-slate-400'}`}>Annual</span>
-            <span className="rounded-full border border-emerald-500/40 bg-emerald-500/20 px-2 py-0.5 text-[10px] font-extrabold text-emerald-400">
-              SAVE 20%
-            </span>
           </div>
         </div>
       </div>
-
-      {currency === 'AED' ? (
-        <p className="-mt-4 mb-8 text-center text-[11px] text-slate-500">
-          AED prices are converted from USD at the fixed rate of 3.6725. Your exact total is shown at checkout.
-        </p>
-      ) : null}
 
       <div className="mb-10 flex flex-wrap items-center justify-center gap-2 rounded-2xl border border-slate-800 bg-slate-900/80 p-1.5" role="tablist" aria-label="Plan categories">
         {PRICING_FILTERS.map((category) => {

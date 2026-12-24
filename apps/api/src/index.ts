@@ -38,6 +38,7 @@ import { prisma } from './lib/prisma.js';
 import { migrateLegacyUsers } from './scripts/migrateLegacyUsers.js';
 import type { AuthRequest } from './middleware/auth.js';
 import { requirePaidOrganization } from './middleware/orgSubscription.js';
+import { meterAiTokens } from './middleware/tokenMeter.js';
 import { rateLimit, securityHeaders } from './middleware/security.js';
 
 const PORT = Number(process.env.API_PORT ?? 3001);
@@ -188,6 +189,10 @@ app.use('/ai', rateLimit({ windowMs: 5 * 60_000, max: 120, key: 'ai' }));
 app.use(
   ['/teacher', '/ai', '/tutor', '/topics', '/chapters', '/curriculum', '/roster', '/admin', '/org', '/sharada', '/arcade'],
   (req, res, next) => void requirePaidOrganization(req as AuthRequest, res, next),
+);
+app.use(
+  ['/teacher', '/ai', '/tutor', '/curriculum', '/sharada', '/activity', '/chapters', '/topics'],
+  (req, res, next) => void meterAiTokens(req as AuthRequest, res, next),
 );
 
 app.use('/auth', authRoutes);

@@ -5,14 +5,14 @@
   position: relative;
 }
 
-/* Panel */
+/* Panel is portaled to the document so classroom chrome cannot clip it. */
 .mv-acct {
-  position: absolute;
-  z-index: 60;
+  position: fixed;
+  z-index: 80;
   left: 0;
-  width: 26rem;
+  width: 32rem;
   max-width: calc(100vw - 1.5rem);
-  max-height: calc(100dvh - 14rem);
+  max-height: calc(100dvh - 1.5rem);
   overflow-y: auto;
   overscroll-behavior: contain;
   display: flex;
@@ -21,18 +21,10 @@
   padding: 1.15rem;
   border-radius: 1.6rem;
   border: 1px solid;
-  font-size: 1.1rem;
+  font-size: calc(1.1rem - 3px);
   line-height: 1.4;
   text-align: left;
   animation: mv-acct-in 0.16s ease-out;
-}
-
-.mv-settings[data-expand='up'] .mv-acct {
-  bottom: calc(100% + 0.5rem);
-}
-
-.mv-settings[data-expand='down'] .mv-acct {
-  top: calc(100% + 0.5rem);
 }
 
 @keyframes mv-acct-in {
@@ -48,12 +40,9 @@
   }
 }
 
-/* Desktop: the whole panel at 1.5x. Zoom scales max-height too, so divide it back. */
 @media (min-width: 768px) {
   .mv-acct {
-    zoom: 1.5;
-    max-width: calc((100vw - 1.5rem) / 1.5);
-    max-height: calc((100dvh - 9rem) / 1.5);
+    width: 34rem;
   }
 }
 
@@ -86,7 +75,7 @@
   border-radius: 999px;
   background: linear-gradient(135deg, #2563eb 0%, #7c3aed 55%, #db2777 100%);
   color: #ffffff;
-  font-size: 1.35rem;
+  font-size: calc(1.35rem - 3px);
   font-weight: 800;
   letter-spacing: 0.02em;
   box-shadow: 0 8px 18px -8px rgba(124, 58, 237, 0.8);
@@ -101,7 +90,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 1.3rem;
+  font-size: calc(1.3rem - 3px);
   font-weight: 800;
   letter-spacing: -0.01em;
 }
@@ -110,7 +99,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 1rem;
+  font-size: calc(1rem - 3px);
 }
 
 .mv-acct-badge {
@@ -122,7 +111,7 @@
   padding: 0.3rem 0.65rem;
   border-radius: 999px;
   border: 1px solid;
-  font-size: 0.9rem;
+  font-size: calc(0.9rem - 3px);
   font-weight: 800;
   white-space: nowrap;
 }
@@ -173,25 +162,25 @@
 
 .mv-acct-plan-kicker,
 .mv-acct-label {
-  font-size: 0.85rem;
+  font-size: calc(0.85rem - 3px);
   font-weight: 800;
   letter-spacing: 0.09em;
   text-transform: uppercase;
 }
 
 .mv-acct-plan-title {
-  font-size: 1.3rem;
+  font-size: calc(1.3rem - 3px);
   font-weight: 800;
 }
 
 .mv-acct-plan-title span {
   margin-left: 0.5rem;
-  font-size: 0.95rem;
+  font-size: calc(0.95rem - 3px);
   font-weight: 700;
 }
 
 .mv-acct-plan-meta {
-  font-size: 1rem;
+  font-size: calc(1rem - 3px);
 }
 
 .mv-acct-plan-link {
@@ -205,7 +194,7 @@
   border-radius: 999px;
   background: linear-gradient(100deg, #2563eb 0%, #7c3aed 62%, #c026d3 100%);
   color: #ffffff;
-  font-size: 1rem !important;
+  font-size: calc(1rem - 3px) !important;
   font-weight: 800 !important;
   box-shadow: 0 8px 18px -10px rgba(91, 33, 182, 0.85);
 }
@@ -274,12 +263,12 @@
 }
 
 .mv-acct-row-label {
-  font-size: 1.1rem;
+  font-size: calc(1.1rem - 3px);
   font-weight: 700;
 }
 
 .mv-acct-row-detail {
-  font-size: 0.92rem;
+  font-size: calc(0.92rem - 3px);
 }
 
 .mv-acct-chevron {
@@ -310,7 +299,7 @@
   border-radius: 999px;
   background: transparent;
   color: inherit;
-  font-size: 1.05rem !important;
+  font-size: calc(1.05rem - 3px) !important;
   font-weight: 700 !important;
   transition: background 0.15s ease, color 0.15s ease;
 }
@@ -331,7 +320,7 @@
   padding: 0.7rem 1rem;
   border: 1px solid;
   border-radius: 0.95rem;
-  font-size: 1.1rem !important;
+  font-size: calc(1.1rem - 3px) !important;
   font-weight: 800 !important;
   transition: background 0.15s ease, border-color 0.15s ease;
 }

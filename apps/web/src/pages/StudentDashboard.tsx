@@ -31,6 +31,7 @@ import { canUserAccessTool, getRegistryTool, type ToolDefinition } from '@/confi
 import { ToolRenderer } from '@/components/tools/ToolRenderer';
 import { AIToolWizardModal } from '@/components/tools/AIToolWizardModal';
 import { AppSidebar } from '@/components/layout/AppSidebar';
+import { TokenBalanceBanner } from '@/components/billing/TokenBalanceBanner';
 import { SharadaPromptFrame } from '@/components/SharadaChatBadge';
 import { ToolsFilterBar, type ToolsLibraryFilter, type ToolsSortKey } from '@/components/tools/ToolsFilterBar';
 import { voicePromptButtonClass } from '@/components/VoiceListeningIndicator';
@@ -243,6 +244,7 @@ export function StudentWorkspace({ view = 'home' }: { view?: 'home' | 'tools' })
       />
 
       <main className="custom-scrollbar min-h-screen w-full flex-1 overflow-y-auto bg-[#040711] p-8 pt-20 md:pt-8">
+        <TokenBalanceBanner />
         {view === 'home' ? (
           <section className="w-full text-center">
             <SharadaPromptFrame name={firstName} onChat={() => navigate(tutorPath)}>

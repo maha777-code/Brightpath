@@ -546,7 +546,7 @@ export const api = {
       { method: 'POST', body: JSON.stringify(body) },
     ),
 
-  createDodoCheckout: (body: { planId: string; currency: 'AED' | 'USD' | 'INR'; interval: 'monthly' | 'annual' }) =>
+  createDodoCheckout: (body: { planId: string; currency: 'USD'; interval: 'monthly' | 'annual' }) =>
     request<{ checkoutUrl: string; sessionId: string }>('/payments/dodo/checkout', {
       method: 'POST',
       body: JSON.stringify(body),
@@ -561,6 +561,20 @@ export const api = {
     ),
 
   openDodoPortal: () => request<{ url: string }>('/payments/dodo/portal', { method: 'POST' }),
+
+  tokenBalance: () =>
+    request<{
+      balance: number;
+      grantAmount: number;
+      grantKind: 'trial' | 'monthly';
+      planKey: string;
+      trialEndsAt: string | null;
+      periodEndsAt: string | null;
+      dailyCap: number | null;
+      dailyUsed: number;
+      warn: boolean;
+      exhausted: boolean;
+    }>('/payments/tokens'),
 
   paymentStatus: () =>
     request<{

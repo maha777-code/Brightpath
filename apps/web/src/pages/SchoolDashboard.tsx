@@ -7,6 +7,7 @@ import { PaymentUpgradeModal } from '@/components/billing/PaymentUpgradeModal';
 import { useOrgTheme } from '@/context/OrgThemeProvider';
 import { BrandLogo } from '@/components/Navigation/BrandLogo';
 import { AppSidebar } from '@/components/layout/AppSidebar';
+import { TokenBalanceBanner } from '@/components/billing/TokenBalanceBanner';
 import { RoleToolsPanel } from '@/components/tools/RoleToolsPanel';
 import { ClassroomLinks } from '@/components/roster/ClassroomLinks';
 import { CYBER_FONT_STYLE } from '@/lib/theme';
@@ -69,6 +70,7 @@ export default function SchoolDashboard() {
       />
 
       <main className="flex h-screen min-w-0 flex-1 flex-col overflow-hidden pt-16 md:pt-0">
+        <TokenBalanceBanner />
         <header className="z-20 flex h-20 shrink-0 items-center justify-between border-b border-slate-800/80 bg-[#080d1a]/90 px-8 backdrop-blur-md">
           <div className="flex items-center gap-3">
             {theme.logoUrl ? (
@@ -148,7 +150,7 @@ export default function SchoolDashboard() {
                 'Bulk student/teacher CSV import with validation and welcome emails',
                 'Custom logo and color theme across student and teacher UI',
                 'School-wide shared library from verified textbooks',
-                'Stripe and Razorpay subscription billing',
+                'USD subscription billing',
               ].map((item) => (
                 <li key={item} className="flex items-center gap-2">
                   <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-purple-400" />

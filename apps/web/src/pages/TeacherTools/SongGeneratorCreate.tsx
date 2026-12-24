@@ -14,6 +14,8 @@ import { AIToolHeader } from '@/components/tools/AIToolHeader';
 import { TOOL_WIZARD_CONTENT, TOOL_WIZARD_FRAME } from '@/components/tools/toolTheme';
 import '@/styles/song-studio.css';
 import { albumArtDataUrl, upsertLocalSong } from '@/lib/teacherSongs';
+import { TokenCostNotice } from '@/components/billing/TokenCostNotice';
+import { FIXED_TOKEN_COSTS } from '@brightpath/shared';
 
 export default function SongGeneratorCreate() {
   const navigate = useNavigate();
@@ -271,6 +273,7 @@ export default function SongGeneratorCreate() {
                     ))}
                   </select>
                 </label>
+                <TokenCostNotice cost={FIXED_TOKEN_COSTS.song_audio} jobLabel="Song audio" />
                 <div className="flex justify-end">
                   <button
                     type="button"

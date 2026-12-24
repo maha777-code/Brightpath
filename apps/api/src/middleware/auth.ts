@@ -50,12 +50,16 @@ async function attachAuth(req: AuthRequest, payload: JwtPayload): Promise<boolea
     req.teacherId = teacher.id;
     req.planType = teacher.planType;
     req.organizationId = teacher.organizationId;
+    const platform = await prisma.platformUser.findFirst({ where: { teacherId: teacher.id }, select: { id: true } });
+    if (platform) req.platformUserId = platform.id;
     return true;
   }
 
   const parent = await prisma.parent.findUnique({ where: { id: payload.sub } });
   if (!parent) return false;
   req.parentId = parent.id;
+  const platform = await prisma.platformUser.findFirst({ where: { parentProfileId: parent.id }, select: { id: true } });
+  if (platform) req.platformUserId = platform.id;
   return true;
 }
 

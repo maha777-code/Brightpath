@@ -19,7 +19,8 @@ import {
   type PublicPage,
 } from '../content/marketing';
 import { KHDA_DISCLAIMER, KHDA_PILLARS } from '../../../../packages/shared/src/khdaAlignment';
-import { PRICING_PLANS, formatPlanAmount, planPrice, type PricingPlan } from '../pages/pricingData';
+import { USD_PLAN_PRICES } from '../../../../packages/shared/src/billingPlans';
+import { PRICING_PLANS, formatAllCurrencies, type PricingPlan } from '../pages/pricingData';
 
 /** Shell served for every non-public route (dashboards, tools) so they don't carry landing-page content. */
 export const SPA_FALLBACK_FILE = 'app.html';
@@ -41,23 +42,30 @@ function pageUrl(page: PublicPage): string {
   return page.path === '/' ? `${SITE_URL}/` : `${SITE_URL}${page.path}`;
 }
 
-function aedYearly(planId: string): string {
+function pricePerMonth(planId: string): string {
   const plan = PRICING_PLANS.find((p) => p.id === planId);
-  return plan ? formatPlanAmount(planPrice(plan, 'AED').annualMonthly, 'AED') : '';
+  return plan ? formatAllCurrencies(plan, 'annualMonthly') : '';
+}
+
+/** The checkout API charges USD_PLAN_PRICES; fail the build rather than publish a different USD price. */
+function assertUsdPricesMatchCheckout() {
+  for (const [planId, usd] of Object.entries(USD_PLAN_PRICES)) {
+    const plan = PRICING_PLANS.find((p) => p.id === planId);
+    if (!plan) continue;
+    if (plan.priceUSD.monthly !== usd.monthly || plan.priceUSD.annualMonthly !== usd.annualMonthly) {
+      throw new Error(`priceUSD for ${planId} in pricingData.ts does not match USD_PLAN_PRICES in packages/shared`);
+    }
+  }
 }
 
 function planHtml(plan: PricingPlan): string {
-  const aedPrice = planPrice(plan, 'AED');
-  const aed = formatPlanAmount(aedPrice.annualMonthly, 'AED');
-  const usd = formatPlanAmount(plan.priceUSD.annualMonthly, 'USD');
-  const inr = formatPlanAmount(plan.priceINR.annualMonthly, 'INR');
-  const monthly = formatPlanAmount(aedPrice.monthly, 'AED');
+  const annual = plan.priceUSD.annualMonthly;
   const priceLine =
-    typeof aedPrice.annualMonthly === 'string'
+    typeof annual === 'string'
       ? 'Custom quote'
-      : aedPrice.annualMonthly === 0
+      : annual === 0
         ? 'Free'
-        : `${aed}/month billed yearly (${usd} · ${inr}/month) · ${monthly}/month billed monthly`;
+        : `${formatAllCurrencies(plan, 'annualMonthly')} a month billed yearly · ${formatAllCurrencies(plan, 'monthly')} a month billed monthly`;
   return `<article><h3>${esc(plan.title)} — ${esc(plan.roleCategory)}</h3><p><strong>${esc(priceLine)}</strong></p><p>${esc(
     plan.description,
   )}</p><ul>${plan.features.map((f) => `<li>${esc(f)}</li>`).join('')}</ul></article>`;
@@ -113,16 +121,16 @@ function bodyFor(page: PublicPage): string {
 <p><a href="/register">Start free</a> · <a href="/pricing">See pricing</a> · <a href="/contact">Book a school walkthrough</a></p>
 <section><h2>${AI_TOOL_COUNT} AI tools, ${FREE_TOOL_COUNT} free to start</h2><ul>${TEACHER_TOOL_NAMES.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
 <p>New in beta: upload a PDF and get a gamified video or class activity.</p><p><a href="/ai-tools">What each AI tool does</a></p></section>
-<section id="for-schools"><h2>For schools and academies</h2><p>One platform for teachers, students and parents, aligned to your own textbooks: admin dashboard and analytics, role-based access with invite codes, your school’s name and branding, and a staff walkthrough on rollout. School campus plans start at ${aedYearly('school')}/month billed yearly.</p><p><a href="/contact">Book a school walkthrough</a></p></section>
-<section id="for-teachers"><h2>For teachers</h2><p>Lesson plans, quizzes and worksheets; questions written from your own PDFs; songs and podcasts with real audio; and Sharada, your AI assistant. Free to start; Teacher Pro is ${aedYearly('teacher-pro')}/month billed yearly.</p><p><a href="/register">Start free as a teacher</a></p></section>
-<section id="for-students"><h2>For students and parents</h2><p>An AI tutor for any subject, videos, quizzes and activities, and progress tracking for parents, in English, Hindi and Arabic. Student Basic and Parent Basic are free; Student Pro is ${aedYearly('student-pro')}/month billed yearly.</p><p><a href="/register">Start learning free</a></p></section>
+<section id="for-schools"><h2>For schools and academies</h2><p>One platform for teachers, students and parents, aligned to your own textbooks: admin dashboard and analytics, role-based access with invite codes, your school’s name and branding, and a staff walkthrough on rollout. School campus plans start at ${pricePerMonth('school')} a month billed yearly.</p><p><a href="/contact">Book a school walkthrough</a></p></section>
+<section id="for-teachers"><h2>For teachers</h2><p>Lesson plans, quizzes and worksheets; questions written from your own PDFs; songs and podcasts with real audio; and Sharada, your AI assistant. Free to start; Teacher Pro is ${pricePerMonth('teacher-pro')} a month billed yearly.</p><p><a href="/register">Start free as a teacher</a></p></section>
+<section id="for-students"><h2>For students and parents</h2><p>An AI tutor for any subject, videos, quizzes and activities, and progress tracking for parents, in English, Hindi and Arabic. Student Basic and Parent Basic are free; Student Pro is ${pricePerMonth('student-pro')} a month billed yearly.</p><p><a href="/register">Start learning free</a></p></section>
 <section id="pricing"><h2>Simple, published pricing</h2>${PRICING_PLANS.filter((p) => previewIds.includes(p.id)).map(planHtml).join('')}<p><a href="/pricing">See every plan</a></p></section>
 ${trustHtml()}
 <p><a href="/faq">Frequently asked questions</a></p>`;
     case '/faq':
       return `<h1>Frequently asked questions</h1><p>Straight answers on privacy, accuracy, cheating and cost.</p>${faqHtml()}<p>Still have a question? <a href="/contact">Contact us</a>.</p>`;
     case '/pricing':
-      return `<h1>A plan for every role</h1><p>Every MindVault plan and price, in AED, USD and INR. ${FREE_TOOL_COUNT} of the ${AI_TOOL_COUNT} AI tools are free to start; the Curriculum &amp; Textbook Studio needs Pro, and Classroom comes with school and academy accounts.</p>${PRICING_PLANS.map(planHtml).join('')}<p>Questions about a school rollout? <a href="/contact">Contact us</a>.</p>`;
+      return `<h1>A plan for every role</h1><p>Every MindVault plan and price, in USD. Each account starts with a 7-day token trial. ${FREE_TOOL_COUNT} of the ${AI_TOOL_COUNT} AI tools are free to start; the Curriculum &amp; Textbook Studio needs Pro, and Classroom comes with school and academy accounts.</p>${PRICING_PLANS.map(planHtml).join('')}<p>Questions about a school rollout? <a href="/contact">Contact us</a>.</p>`;
     case '/ai-tools':
       return `<h1>MindVault AI tools</h1><p>${AI_TOOL_COUNT} AI tools for teachers, students, parents and schools. ${FREE_TOOL_COUNT} are free to start; the Curriculum &amp; Textbook Studio needs Pro, and Classroom comes with school and academy accounts.</p>${aiToolsHtml()}<p><a href="/register">Start free</a> · <a href="/pricing">See pricing</a></p>`;
     case '/compare':
@@ -159,8 +167,8 @@ function structuredData(page: PublicPage): object[] {
   const offers = PRICING_PLANS.filter((p) => typeof p.priceUSD.annualMonthly === 'number').map((p) => ({
     '@type': 'Offer',
     name: p.title,
-    price: String(planPrice(p, 'AED').annualMonthly),
-    priceCurrency: 'AED',
+    price: String(p.priceUSD.annualMonthly),
+    priceCurrency: 'USD',
     description: p.description,
   }));
   const app = {
@@ -349,6 +357,7 @@ export function prerenderPublicPages(): Plugin {
       const shell = fs.readFileSync(shellPath, 'utf8');
       if (shell.includes('class="mv-prerender"')) return;
       assertVercelRewrites(root);
+      assertUsdPricesMatchCheckout();
 
       fs.writeFileSync(path.join(outDir, SPA_FALLBACK_FILE), renderAppShell(shell));
       fs.writeFileSync(path.join(outDir, NOT_FOUND_FILE), renderNotFound(shell));

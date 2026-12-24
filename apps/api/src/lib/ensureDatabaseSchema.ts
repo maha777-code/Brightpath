@@ -41,7 +41,7 @@ async function hasPublicColumn(table: string, column: string): Promise<boolean> 
 /** True when login + teacher video pipeline columns are present. */
 export async function isDatabaseSchemaCurrent(): Promise<boolean> {
   try {
-    const [platformPlan, teacherPlan, videoStatus, cuesJson, activityTable, activityContent, attachmentTable, videoTemplateCol, activityTemplateCol, toolFavoriteTable, productFeedbackTable] =
+    const [platformPlan, teacherPlan, videoStatus, cuesJson, activityTable, activityContent, attachmentTable, videoTemplateCol, activityTemplateCol, toolFavoriteTable, productFeedbackTable, tokenWalletTable] =
       await Promise.all([
         hasPublicColumn('PlatformUser', 'planType'),
         hasPublicColumn('Teacher', 'planType'),
@@ -54,6 +54,7 @@ export async function isDatabaseSchemaCurrent(): Promise<boolean> {
         hasPublicColumn('TeacherSubtopic', 'activityTemplateId'),
         hasPublicTable('TeacherToolFavorite'),
         hasPublicTable('ProductFeedback'),
+        hasPublicTable('TokenWallet'),
       ]);
     return (
       platformPlan &&
@@ -66,7 +67,8 @@ export async function isDatabaseSchemaCurrent(): Promise<boolean> {
       videoTemplateCol &&
       activityTemplateCol &&
       toolFavoriteTable &&
-      productFeedbackTable
+      productFeedbackTable &&
+      tokenWalletTable
     );
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
@@ -157,6 +159,46 @@ async function ensureDodoTables(): Promise<void> {
       CONSTRAINT "DodoWebhookEvent_pkey" PRIMARY KEY ("webhookId")
     )
   `);
+}
+
+async function ensureTokenTables(): Promise<void> {
+  await prisma.$executeRawUnsafe(`
+    CREATE TABLE IF NOT EXISTS "TokenWallet" (
+      "id" TEXT NOT NULL,
+      "platformUserId" TEXT,
+      "organizationId" TEXT,
+      "planKey" TEXT NOT NULL,
+      "grantKind" TEXT NOT NULL,
+      "grantAmount" INTEGER NOT NULL,
+      "balance" INTEGER NOT NULL,
+      "trialEndsAt" TIMESTAMP(3),
+      "periodEndsAt" TIMESTAMP(3),
+      "dailyUsed" INTEGER NOT NULL DEFAULT 0,
+      "dailyKey" TEXT,
+      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      CONSTRAINT "TokenWallet_pkey" PRIMARY KEY ("id")
+    )
+  `);
+  await prisma.$executeRawUnsafe(`CREATE UNIQUE INDEX IF NOT EXISTS "TokenWallet_platformUserId_key" ON "TokenWallet"("platformUserId")`);
+  await prisma.$executeRawUnsafe(`CREATE UNIQUE INDEX IF NOT EXISTS "TokenWallet_organizationId_key" ON "TokenWallet"("organizationId")`);
+  await prisma.$executeRawUnsafe(`
+    CREATE TABLE IF NOT EXISTS "TokenLedger" (
+      "id" TEXT NOT NULL,
+      "walletId" TEXT NOT NULL,
+      "delta" INTEGER NOT NULL,
+      "balanceAfter" INTEGER NOT NULL,
+      "reason" TEXT NOT NULL,
+      "jobKey" TEXT,
+      "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      CONSTRAINT "TokenLedger_pkey" PRIMARY KEY ("id")
+    )
+  `);
+  await prisma.$executeRawUnsafe(`CREATE UNIQUE INDEX IF NOT EXISTS "TokenLedger_jobKey_key" ON "TokenLedger"("jobKey")`);
+  await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "TokenLedger_walletId_createdAt_idx" ON "TokenLedger"("walletId", "createdAt")`);
+  await addForeignKey('TokenWallet', 'TokenWallet_platformUserId_fkey', 'platformUserId', 'PlatformUser', 'CASCADE');
+  await addForeignKey('TokenWallet', 'TokenWallet_organizationId_fkey', 'organizationId', 'Organization', 'CASCADE');
+  await addForeignKey('TokenLedger', 'TokenLedger_walletId_fkey', 'walletId', 'TokenWallet', 'CASCADE');
 }
 
 async function addForeignKey(table: string, constraint: string, column: string, refTable: string, onDelete: string): Promise<void> {
@@ -323,6 +365,9 @@ export async function ensureDatabaseSchema(): Promise<void> {
   });
   await ensureDodoTables().catch((err) => {
     console.warn('Dodo billing tables were not created:', err instanceof Error ? err.message : err);
+  });
+  await ensureTokenTables().catch((err) => {
+    console.warn('Token wallet tables were not created:', err instanceof Error ? err.message : err);
   });
 
   if (!autoPushEnabled()) {

@@ -1,5 +1,6 @@
 import type { PlanType, SubscriptionStatus } from '@prisma/client';
 import { prisma } from './prisma.js';
+import { startTrialForUser } from './tokenWallet.js';
 import { initialCurriculumFromDob, parseDobInput } from './ageCurriculum.js';
 
 /** Creates an invited student's login with its learner profile. */
@@ -37,6 +38,7 @@ export async function createStudentAccount(input: {
       subscriptionStatus: input.subscriptionStatus ?? 'active',
     },
   });
+  await startTrialForUser(user.id);
   return { user };
 }
 
@@ -73,5 +75,6 @@ export async function createTeacherAccount(input: {
       subscriptionStatus: input.subscriptionStatus ?? 'active',
     },
   });
+  await startTrialForUser(user.id);
   return { user, teacher };
 }
