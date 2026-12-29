@@ -1,18 +1,15 @@
 // Plain data only (no '@/' imports): vite.config.ts also reads this file to prerender public pages.
 import {
-  FREE_SONGS_PER_WEEK,
   TEACHER_TOOLS_CATALOG,
   TEACHER_TOOL_FOCUS_LABELS,
 } from '../../../../packages/shared/src/teacherTools';
 import {
   AI_TOOL_COUNT,
-  FREE_TOOL_COUNT,
   PRICING_PLANS,
   formatAllCurrencies,
-  songsPerWeek,
 } from '../pages/pricingData';
 
-export { AI_TOOL_COUNT, FREE_TOOL_COUNT };
+export { AI_TOOL_COUNT };
 
 /** Per-month price on annual billing in USD, since this copy is the same for every visitor. */
 function pricePerMonth(planId: string): string {
@@ -39,8 +36,8 @@ export const AI_TOOLS: AiToolSummary[] = TEACHER_TOOLS_CATALOG.map((tool) => ({
     tool.id === 'classroom'
       ? 'School and academy accounts'
       : tool.requiredPlan === 'free'
-        ? 'Free'
-        : 'Teacher Pro, academy and school plans',
+        ? 'Student, teacher, parent, academy, and school plans'
+        : 'Teacher, academy, and school plans',
 }));
 
 export type FaqItem = { question: string; answer: string };
@@ -64,7 +61,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: 'Does it follow our syllabus and textbooks?',
     answer:
-      'Yes. The Curriculum & Textbook Studio (Pro) turns your uploaded textbooks and standards into chapters and topics that the other tools follow.',
+      'Yes. The Curriculum & Textbook Studio turns your uploaded textbooks and standards into chapters and topics that the other tools follow. It is included in the Teacher, academy, and school packages.',
   },
   {
     question: 'Can students use it to cheat?',
@@ -88,12 +85,12 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: 'How much does it cost?',
     answer:
-      `${FREE_TOOL_COUNT} of the ${AI_TOOL_COUNT} AI tools are free to start, including ${songsPerWeek(FREE_SONGS_PER_WEEK)}. The Curriculum & Textbook Studio is part of Teacher Pro, which is ${pricePerMonth('teacher-pro')} a month billed yearly, and Classroom comes with school and academy accounts. Tutoring-center plans start at ${pricePerMonth('tutor-center')} a month and school plans at ${pricePerMonth('school')} a month, billed yearly. See the pricing page for every plan in USD. Each account starts with a 7-day token trial.`,
+      `Each role has one package and a 7-day token trial. Student is ${pricePerMonth('student-pro')} a month, Teacher is ${pricePerMonth('teacher-pro')} a month, and Parent is ${pricePerMonth('parent-pro')} a month, billed yearly. Tutor Center is ${pricePerMonth('tutor-center')} a month, School is ${pricePerMonth('school')} a month, and District is ${pricePerMonth('school-pro')} a month. Classroom comes with school and academy accounts. See the pricing page for every plan in USD.`,
   },
   {
     question: 'Can we try it before buying for the whole school?',
     answer:
-      'Yes. Teachers can sign up free today. For a school or academy rollout, contact us and we will set up a walkthrough for your staff.',
+      'Yes. Every package starts with a 7-day token trial. For a school or academy rollout, contact us and we will set up a walkthrough for your staff.',
   },
 ];
 
@@ -132,7 +129,7 @@ export const COMPARISON_ROWS: ComparisonRow[] = [
   },
   {
     feature: 'Price to start',
-    mindvault: `Free plan with ${FREE_TOOL_COUNT} AI tools; Pro from ${pricePerMonth('teacher-pro')} a month`,
+    mindvault: `7-day trial, then from ${pricePerMonth('teacher-pro')} a month for teachers`,
     generic: 'Free tiers vary; paid plans priced per user',
   },
 ];
@@ -213,18 +210,18 @@ export const PUBLIC_PAGES: PublicPage[] = [
     path: '/',
     title: 'MindVault — AI teaching assistant that follows your syllabus',
     description:
-      `Lesson plans, quizzes, worksheets, slides, songs and podcasts grounded in your own textbooks. ${AI_TOOL_COUNT} AI tools for teachers, students, parents and schools, ${FREE_TOOL_COUNT} free to start on the free plan.`,
+      `Lesson plans, quizzes, worksheets, slides, songs and podcasts grounded in your own textbooks. ${AI_TOOL_COUNT} AI tools for teachers, students, parents and schools, each with a 7-day token trial.`,
   },
   {
     path: '/pricing',
-    title: 'MindVault pricing — free plans, Teacher Pro, academies and schools',
+    title: 'MindVault pricing — one package per role, with a 7-day trial',
     description:
-      'Published USD prices for every MindVault plan: 7-day token trials for students, teachers and parents, plus Teacher Pro, academy and school plans, billed monthly or yearly.',
+      'Published USD prices for every MindVault package: Student, Parent, Teacher, Tutor Center, School, and District. Each package starts with a 7-day token trial.',
   },
   {
     path: '/ai-tools',
-    title: `MindVault AI tools for teachers — ${AI_TOOL_COUNT} tools, ${FREE_TOOL_COUNT} free`,
-    description: `All ${AI_TOOL_COUNT} MindVault AI tools: lesson plans, quizzes, worksheets, presentations, writing feedback, songs, podcasts, gamified activities, Classroom and the Curriculum & Textbook Studio. ${FREE_TOOL_COUNT} are free to start.`,
+    title: `MindVault AI tools for teachers — ${AI_TOOL_COUNT} tools`,
+    description: `All ${AI_TOOL_COUNT} MindVault AI tools: lesson plans, quizzes, worksheets, presentations, writing feedback, songs, podcasts, gamified activities, Classroom and the Curriculum & Textbook Studio. Each package starts with a 7-day token trial.`,
   },
   {
     path: '/compare',

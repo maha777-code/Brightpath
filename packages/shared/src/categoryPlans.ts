@@ -22,7 +22,7 @@ export interface CategoryPlan {
 export const CATEGORY_PLANS_DATA: CategoryPlan[] = [
   {
     category: 'student',
-    categoryLabel: 'Student Plan',
+    categoryLabel: 'Student',
     badge: 'Student',
     badgeColor: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/30',
     monthlyPrice: 5,
@@ -41,7 +41,7 @@ export const CATEGORY_PLANS_DATA: CategoryPlan[] = [
   },
   {
     category: 'teacher',
-    categoryLabel: 'Teacher Pro',
+    categoryLabel: 'Teacher',
     badge: 'Teacher',
     badgeColor: 'bg-purple-500/10 text-purple-400 border-purple-500/30',
     monthlyPrice: 10,
@@ -53,7 +53,7 @@ export const CATEGORY_PLANS_DATA: CategoryPlan[] = [
       'Custom PDF export',
       'Unlimited AI doubt solving',
     ],
-    cta: 'Start Teacher Pro',
+    cta: 'Start Teacher plan',
     ctaHref: '/register',
     planTypes: ['free', 'teacher_free', 'teacher_pro', 'pro'],
     paidPlanTypes: ['teacher_pro', 'pro'],
@@ -98,7 +98,7 @@ export const CATEGORY_PLANS_DATA: CategoryPlan[] = [
   },
   {
     category: 'parent',
-    categoryLabel: 'Parent Care',
+    categoryLabel: 'Parent',
     badge: 'Parent',
     badgeColor: 'bg-amber-500/10 text-amber-400 border-amber-500/30',
     monthlyPrice: 10,

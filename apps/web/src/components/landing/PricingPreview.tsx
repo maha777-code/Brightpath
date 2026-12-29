@@ -1,8 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import {
-  AI_TOOL_COUNT,
-  FREE_TOOL_COUNT,
   PRICING_PLANS,
   formatPlanAmount,
   planPrice,
@@ -11,7 +9,7 @@ import {
   type PricingPlan,
 } from '@/pages/pricingData';
 
-const PREVIEW_PLAN_IDS = ['teacher-free', 'teacher-pro', 'tutor-center', 'school'] as const;
+const PREVIEW_PLAN_IDS = ['student-pro', 'teacher-pro', 'tutor-center', 'school'] as const;
 
 function PlanCard({ plan, currency }: { plan: PricingPlan; currency: PriceCurrency }) {
   const monthly = planPrice(plan, currency).annualMonthly;
@@ -19,9 +17,7 @@ function PlanCard({ plan, currency }: { plan: PricingPlan; currency: PriceCurren
 
   return (
     <article
-      className={`bp-plan-card flex flex-col rounded-2xl border bg-slate-950/70 p-6 ${
-        plan.isPro ? 'bp-plan-pro border-cyan-500/50 shadow-[0_0_25px_rgba(6,182,212,0.15)]' : 'border-slate-800'
-      }`}
+      className="bp-plan-card flex flex-col rounded-2xl border border-slate-800 bg-slate-950/70 p-6"
     >
       <p className="bp-plan-role text-xs font-bold uppercase tracking-widest text-cyan-400">{plan.roleCategory}</p>
       <h3 className="mt-2 text-xl font-bold text-white">{plan.title}</h3>
@@ -30,7 +26,7 @@ function PlanCard({ plan, currency }: { plan: PricingPlan; currency: PriceCurren
         {free ? null : <span className="text-base font-medium text-slate-400"> / month</span>}
       </p>
       <p className="mt-1 text-sm text-slate-400">
-        {free ? 'No card needed' : `${formatPlanAmount(planYearlyTotal(plan, currency), currency)} billed yearly`}
+        {free ? 'No charge' : `7-day trial, then ${formatPlanAmount(planYearlyTotal(plan, currency), currency)} billed yearly`}
       </p>
       <p className="mt-4 text-base text-slate-300">{plan.description}</p>
       <ul className="mt-4 flex-1 space-y-2">
@@ -70,9 +66,7 @@ export function PricingPreview() {
             Simple, published <span className="bp-grad-word">pricing</span>
           </h2>
           <p className="text-xl text-slate-300">
-            {FREE_TOOL_COUNT} of our {AI_TOOL_COUNT} AI tools are free to start. Upgrade to Pro when you want your own
-            syllabus behind every output.
-            Prices shown are per month, billed yearly.
+            One package for each role, with a 7-day token trial. Prices shown are per month, billed yearly.
           </p>
         </div>
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">

@@ -115,7 +115,7 @@ export default function CenterDashboard() {
                 <h2 className="text-lg font-bold text-white">Shared curricula</h2>
                 <p className="mt-2 text-sm leading-relaxed text-slate-400">
                   Center textbooks and chapter studios live in Curriculum & Textbook Studio. Tutors
-                  on Tutor Center Pro can open it from AI Tools Suite.
+                  on the Tutor Center package can open it from AI Tools Suite.
                 </p>
               </section>
             ) : null}

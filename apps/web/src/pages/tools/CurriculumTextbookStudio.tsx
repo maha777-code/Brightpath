@@ -34,10 +34,10 @@ export function gamifiedVideoHref(input: { chapterId?: string | null; subtopicId
 
 export default function CurriculumTextbookStudio() {
   const navigate = useNavigate();
-  const { role, planType, user, teacher, parent } = useAuth();
+  const { role, planType, subscriptionStatus, user, teacher, parent } = useAuth();
   const email = user?.email ?? teacher?.email ?? parent?.email ?? null;
   const allowed = canUserAccessTool({ role, email }, getRegistryTool('curriculum-studio')?.allowedRoles ?? []);
-  const proAccess = hasAiToolAccess({ role, email, planType, requiredPlan: 'pro' });
+  const proAccess = hasAiToolAccess({ role, email, planType, subscriptionStatus, requiredPlan: 'pro' });
   const [textbook, setTextbook] = useState<Textbook | null>(null);
   const [chapters, setChapters] = useState<TeacherChapter[]>([]);
   const [selectedChapterId, setSelectedChapterId] = useState<string | null>(null);

@@ -29,7 +29,7 @@ import { CURRICULUM_STUDIO_PATH } from '@/pages/tools/CurriculumTextbookStudio';
 import { proUpgradeHref } from '@/lib/proUpgrade';
 
 function planPill(plan: ToolDefinition['targetPlan']): string {
-  if (plan === 'Pro') return 'Teacher Pro';
+  if (plan === 'Pro') return 'Teacher';
   if (plan === 'Enterprise') return 'Enterprise';
   return 'Free';
 }
@@ -61,14 +61,14 @@ export function RoleToolsPanel({
   /** Kept so existing callers compile. The wizard header owns close and expand. */
   hideOuterClose?: boolean;
 }) {
-  const { role, planType, user, teacher, parent } = useAuth();
+  const { role, planType, subscriptionStatus, user, teacher, parent } = useAuth();
   const email = user?.email ?? teacher?.email ?? parent?.email ?? null;
   const navigate = useNavigate();
   const tools = toolsForAppRole(role, email);
   const [active, setActive] = useState<ToolDefinition | null>(null);
   const [denied, setDenied] = useState('');
   const [upgradeOpen, setUpgradeOpen] = useState(false);
-  const studioAccess = hasAiToolAccess({ role, email, planType, requiredPlan: 'pro' });
+  const studioAccess = hasAiToolAccess({ role, email, planType, subscriptionStatus, requiredPlan: 'pro' });
   const launch = (tool: ToolDefinition) => {
     if (!canUserAccessTool({ role, email }, tool.allowedRoles)) {
       setDenied('This tool is not available for your role');
@@ -81,7 +81,7 @@ export function RoleToolsPanel({
       return;
     }
     if (tool.id === 'curriculum-studio') {
-      if (!hasAiToolAccess({ role, email, planType, requiredPlan: 'pro' })) {
+      if (!hasAiToolAccess({ role, email, planType, subscriptionStatus, requiredPlan: 'pro' })) {
         setUpgradeOpen(true);
         return;
       }
@@ -126,7 +126,7 @@ export function RoleToolsPanel({
                         <Icon className="h-5 w-5" />
                       </div>
                       <span className="rounded-md border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-sm font-extrabold uppercase tracking-wider text-amber-300">
-                        Pro
+                        Subscribe
                       </span>
                     </div>
                     <h3 className="mt-3 line-clamp-1 text-lg font-bold tracking-tight text-slate-300">{tool.title}</h3>

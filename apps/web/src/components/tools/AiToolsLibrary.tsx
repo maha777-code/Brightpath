@@ -52,7 +52,7 @@ export function AiToolsLibrary({
   userPlan: string | null;
 }) {
   const navigate = useNavigate();
-  const { user, teacher, parent } = useAuth();
+  const { user, teacher, parent, subscriptionStatus } = useAuth();
   const email = user?.email ?? teacher?.email ?? parent?.email ?? null;
   const owner = isPlatformOwner(userRole, email);
 
@@ -87,6 +87,7 @@ export function AiToolsLibrary({
               role: userRole,
               email,
               planType: userPlan,
+              subscriptionStatus,
               requiredPlan: tool.requiredPlan,
             });
           return (

@@ -22,9 +22,9 @@ router.get('/templates', (_req, res) => {
 
 /** POST /teacher/generate-activity — RAG-grounded Cinematic Tom & Jerry Challenge */
 router.post('/generate-activity', async (req: AuthRequest, res) => {
-  if (!hasFeatureAccess(req.planType ?? 'teacher_free', 'gamified_activities')) {
+  if (!hasFeatureAccess(req.planType ?? 'teacher_free', 'gamified_activities', req.subscriptionStatus)) {
     res.status(402).json({
-      error: 'Gamified activities require Teacher Pro or an organization plan.',
+      error: 'Gamified activities require the Teacher package or an organization plan.',
       planType: req.planType,
     });
     return;

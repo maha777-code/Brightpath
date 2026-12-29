@@ -48,7 +48,7 @@ function titleFromFileName(fileName: string): string {
 }
 
 export function DocumentUploader({ textbook, onUploaded, onVerified }: DocumentUploaderProps) {
-  const { planType } = useAuth();
+  const { planType, subscriptionStatus } = useAuth();
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
   const [busy, setBusy] = useState<'upload' | 'verify' | null>(null);
@@ -81,8 +81,8 @@ export function DocumentUploader({ textbook, onUploaded, onVerified }: DocumentU
     };
   }, [textbook?.id, textbook?.status]);
 
-  const limits = getPlanLimits(planType ?? 'teacher_free');
-  const maxBytes = maxPdfBytes(planType ?? 'teacher_free');
+  const limits = getPlanLimits(planType ?? 'teacher_free', subscriptionStatus);
+  const maxBytes = maxPdfBytes(planType ?? 'teacher_free', subscriptionStatus);
   const maxMb = limits.pdfUploadMb;
   const maxCountLabel = limits.pdfUploadCount === null ? 'Unlimited' : String(limits.pdfUploadCount);
 

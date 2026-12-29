@@ -28,7 +28,6 @@ import { api } from '@/lib/api';
 import { BirthDatePicker } from '@/components/age/BirthDatePicker';
 import { BrandLogo } from '@/components/Navigation/BrandLogo';
 import { PasswordRequirements } from '@/components/auth/PasswordRequirements';
-import { FREE_TOOL_COUNT } from '@/pages/pricingData';
 
 const SEGMENTS: {
   role: SignupRole;
@@ -395,23 +394,11 @@ export default function Register() {
                     required
                   />
                 </div>
-                <div>
-                  <label className="bp-auth-label block text-lg font-semibold text-white" htmlFor="planType">
-                    Subscription plan
-                  </label>
-                  <select
-                    id="planType"
-                    className={fieldClass}
-                    value={planType}
-                    onChange={(e) => setPlanType(e.target.value as PlanType)}
-                  >
-                    {role === 'org_admin' ? (
-                      <option value="school_enterprise">School Enterprise</option>
-                    ) : (
-                      <option value="tutor_center_pro">Tutor Center Pro</option>
-                    )}
-                  </select>
-                </div>
+                <p className="rounded-xl border border-emerald-500/30 bg-emerald-950/40 px-4 py-3 text-sm text-emerald-100">
+                  {role === 'org_admin'
+                    ? 'School includes a 7-day trial with 2,000 shared tokens, then $249/month for 25,000 tokens.'
+                    : 'Tutor Center includes a 7-day trial with 800 shared tokens, then $79/month for 6,000 tokens.'}
+                </p>
               </div>
             )}
 
@@ -428,20 +415,9 @@ export default function Register() {
                     onChange={(e) => setSchoolName(e.target.value)}
                   />
                 </div>
-                <div>
-                  <label className="bp-auth-label block text-lg font-semibold text-white" htmlFor="teacherPlan">
-                    Plan
-                  </label>
-                  <select
-                    id="teacherPlan"
-                    className={fieldClass}
-                    value={planType}
-                    onChange={(e) => setPlanType(e.target.value as PlanType)}
-                  >
-                    <option value="teacher_free">Teacher Free ({FREE_TOOL_COUNT} AI tools)</option>
-                    <option value="teacher_pro">Teacher Pro (adds Curriculum &amp; Textbook Studio · 80 MB PDFs)</option>
-                  </select>
-                </div>
+                <p className="rounded-xl border border-purple-500/30 bg-purple-950/40 px-4 py-3 text-sm text-purple-100">
+                  Teacher includes a 7-day trial with 250 MindVault tokens, then $10/month for 800 tokens.
+                </p>
               </div>
             )}
 
@@ -472,20 +448,9 @@ export default function Register() {
                       ))}
                     </select>
                   </div>
-                  <div>
-                    <label className="bp-auth-label block text-lg font-semibold text-white" htmlFor="studentPlan">
-                      Plan
-                    </label>
-                    <select
-                      id="studentPlan"
-                      className={fieldClass}
-                      value={planType}
-                      onChange={(e) => setPlanType(e.target.value as PlanType)}
-                    >
-                      <option value="student_free">Student Free</option>
-                      <option value="student_pro">Student Pro</option>
-                    </select>
-                  </div>
+                  <p className="rounded-xl border border-cyan-500/30 bg-cyan-950/40 px-4 py-3 text-sm text-cyan-100 md:col-span-2">
+                    Student includes a 7-day trial with 120 MindVault tokens, then $5/month for 400 tokens.
+                  </p>
                   <div>
                     <label className="bp-auth-label block text-lg font-semibold text-white" htmlFor="classCode">
                       Class invite code (optional)
@@ -515,20 +480,9 @@ export default function Register() {
             )}
 
             {role === 'parent' && (
-              <div>
-                <label className="bp-auth-label block text-lg font-semibold text-white" htmlFor="parentPlan">
-                  Plan
-                </label>
-                <select
-                  id="parentPlan"
-                  className={fieldClass}
-                  value={planType}
-                  onChange={(e) => setPlanType(e.target.value as PlanType)}
-                >
-                  <option value="parent_free">Parent Free</option>
-                  <option value="family_plan">Family Plan</option>
-                </select>
-              </div>
+              <p className="rounded-xl border border-amber-500/30 bg-amber-950/40 px-4 py-3 text-sm text-amber-100">
+                Parent includes a 7-day trial with 150 MindVault tokens, then $10/month for 700 tokens.
+              </p>
             )}
 
             {error ? (

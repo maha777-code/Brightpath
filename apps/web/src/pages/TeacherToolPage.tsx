@@ -47,7 +47,7 @@ export function TeacherToolLauncher({
 export default function TeacherToolPage() {
   const { toolId = '' } = useParams<{ toolId: string }>();
   const tool = useMemo(() => getTeacherToolById(toolId), [toolId]);
-  const { role, planType, user, teacher, parent } = useAuth();
+  const { role, planType, subscriptionStatus, user, teacher, parent } = useAuth();
   const email = user?.email ?? teacher?.email ?? parent?.email ?? null;
   const [checkoutOpen, setCheckoutOpen] = useState(false);
 
@@ -100,7 +100,7 @@ export default function TeacherToolPage() {
       </TeacherWorkspaceLayout>
     );
   }
-  if (!hasAiToolAccess({ role, email, planType, requiredPlan })) {
+  if (!hasAiToolAccess({ role, email, planType, subscriptionStatus, requiredPlan })) {
     return (
       <TeacherWorkspaceLayout>
         <main className="w-full max-w-lg px-6 py-10">

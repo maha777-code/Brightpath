@@ -13,17 +13,18 @@ const THEMES: { id: ColorTheme; label: string; icon: typeof SunMedium }[] = [
   { id: 'dark', label: 'Dark', icon: Moon },
 ];
 
-const BASIC_PLANS = new Set(['free', 'teacher_free', 'student_free', 'parent_free']);
+const TRIAL_PLANS = new Set(['free', 'teacher_free', 'student_free', 'parent_free']);
 
 const PLAN_CATALOG: Record<string, string> = {
-  free: 'teacher-free',
-  teacher_free: 'teacher-free',
+  free: 'teacher-pro',
+  teacher_free: 'teacher-pro',
   teacher_pro: 'teacher-pro',
-  student_free: 'student-free',
+  student_free: 'student-pro',
   student_pro: 'student-pro',
-  parent_free: 'parent-free',
+  parent_free: 'parent-pro',
   family_plan: 'parent-pro',
-  tutor_center_pro: 'tutor-center-pro',
+  tutor_center_pro: 'tutor-center',
+  center_pro: 'tutor-center',
   school_enterprise: 'school',
 };
 
@@ -40,13 +41,13 @@ const ADMIN_SETTINGS: Record<string, { label: string; path: string }> = {
   center_admin: { label: 'Center settings', path: '/admin/center-dashboard/settings' },
 };
 
-function isBasicPlan(plan: string | null | undefined) {
-  return !plan || BASIC_PLANS.has(plan);
+function isTrialPlan(plan: string | null | undefined) {
+  return !plan || TRIAL_PLANS.has(plan);
 }
 
 function planTitle(planType: string | null | undefined) {
   const catalogId = PLAN_CATALOG[planType ?? ''] ?? '';
-  return PRICING_PLANS.find((item) => item.id === catalogId)?.title ?? (isBasicPlan(planType) ? 'Free plan' : 'Current plan');
+  return PRICING_PLANS.find((item) => item.id === catalogId)?.title ?? 'Current plan';
 }
 
 function intervalCopy(interval: string | null | undefined) {
@@ -113,7 +114,7 @@ export function ProfileSettingsMenu({ expand = 'up' }: { expand?: 'up' | 'down' 
   const menuId = useId();
 
   const activePlan = billing?.planType ?? organization?.planType ?? planType ?? user?.planType ?? null;
-  const basic = isBasicPlan(activePlan);
+  const basic = isTrialPlan(activePlan);
 
   useEffect(() => {
     if (!role) return;
@@ -212,7 +213,7 @@ export function ProfileSettingsMenu({ expand = 'up' }: { expand?: 'up' | 'down' 
   }, [open]);
 
   const goPricing = () => navigate('/pricing');
-  const title = planTitle(activePlan);
+  const title = (organization?.maxLicenses ?? 0) >= 100_000 ? 'District' : planTitle(activePlan);
   const interval = intervalCopy(billing?.interval);
   const memberSince = user?.createdAt
     ? new Date(user.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
@@ -234,10 +235,10 @@ export function ProfileSettingsMenu({ expand = 'up' }: { expand?: 'up' | 'down' 
   return (
     <div ref={rootRef} className="mv-settings" data-expand={expand}>
       {basic ? (
-        <button type="button" className="mv-sb-upgrade" title="Upgrade to Pro" onClick={goPricing}>
+        <button type="button" className="mv-sb-upgrade" title="Subscribe" onClick={goPricing}>
           <Sparkles className="mv-sb-icon" aria-hidden="true" />
           <span className="mv-sb-label">
-            <span className="mv-sb-label-main">Upgrade to Pro</span>
+            <span className="mv-sb-label-main">Subscribe</span>
           </span>
         </button>
       ) : null}
@@ -311,7 +312,7 @@ export function ProfileSettingsMenu({ expand = 'up' }: { expand?: 'up' | 'down' 
                   {interval ? <span>{interval}</span> : null}
                 </p>
             <p className="mv-acct-plan-meta">
-              {basic ? 'Free plan, no renewal charge.' : resetCopy(billing?.nextBillingDate)}
+              {basic ? '7-day trial. Subscribe to continue after the trial.' : resetCopy(billing?.nextBillingDate)}
             </p>
             {tokens ? (
               <p className="mv-acct-plan-meta">
@@ -323,7 +324,7 @@ export function ProfileSettingsMenu({ expand = 'up' }: { expand?: 'up' | 'down' 
               </p>
             ) : null}
                 <button type="button" className="mv-acct-plan-link" onClick={basic ? goPricing : () => void manage()}>
-                  {basic ? 'Upgrade to Pro' : 'Manage subscription'}
+                  {basic ? 'Subscribe' : 'Manage subscription'}
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </div>

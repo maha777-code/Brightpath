@@ -1,13 +1,13 @@
 import { Link } from 'react-router-dom';
 import { PolicyLayout } from '@/components/PolicyLayout';
-import { AI_TOOLS, AI_TOOL_COUNT, FREE_TOOL_COUNT } from '@/content/marketing';
+import { AI_TOOLS, AI_TOOL_COUNT } from '@/content/marketing';
 
 export default function AiToolsPage() {
   return (
     <PolicyLayout title="MindVault AI tools" lastUpdated="November 2026" wide>
       <p>
-        {AI_TOOL_COUNT} AI tools for teachers, students, parents and schools. {FREE_TOOL_COUNT} are free to start; the
-        Curriculum &amp; Textbook Studio needs Pro, and Classroom comes with school and academy accounts.
+        {AI_TOOL_COUNT} AI tools for teachers, students, parents and schools. Each package starts with a 7-day token
+        trial, and Classroom comes with school and academy accounts.
       </p>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

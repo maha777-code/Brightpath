@@ -6,7 +6,6 @@ import {
   AI_TOOL_COUNT,
   COMPARISON_ROWS,
   FAQ_ITEMS,
-  FREE_TOOL_COUNT,
   FOUNDER_EMAIL,
   INSTAGRAM_URL,
   OFFICE_ADDRESS,
@@ -113,26 +112,26 @@ const FOOTER_LINKS_HTML = `<nav aria-label="Site">${PUBLIC_PAGES.map(
 ).join(' · ')}</nav>`;
 
 function bodyFor(page: PublicPage): string {
-  const previewIds = ['teacher-free', 'teacher-pro', 'tutor-center', 'school'];
+  const previewIds = ['student-pro', 'teacher-pro', 'tutor-center', 'school'];
   switch (page.path) {
     case '/':
       return `<h1>The AI teaching assistant for teachers, schools, students and parents</h1>
 <p>Save time, teach from your own textbook, and support every student with safe, syllabus-aligned AI.</p>
 <p><a href="/register">Start free</a> · <a href="/pricing">See pricing</a> · <a href="/contact">Book a school walkthrough</a></p>
-<section><h2>${AI_TOOL_COUNT} AI tools, ${FREE_TOOL_COUNT} free to start</h2><ul>${TEACHER_TOOL_NAMES.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+<section><h2>${AI_TOOL_COUNT} AI tools, each with a 7-day trial</h2><ul>${TEACHER_TOOL_NAMES.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
 <p>New in beta: upload a PDF and get a gamified video or class activity.</p><p><a href="/ai-tools">What each AI tool does</a></p></section>
-<section id="for-schools"><h2>For schools and academies</h2><p>One platform for teachers, students and parents, aligned to your own textbooks: admin dashboard and analytics, role-based access with invite codes, your school’s name and branding, and a staff walkthrough on rollout. School campus plans start at ${pricePerMonth('school')} a month billed yearly.</p><p><a href="/contact">Book a school walkthrough</a></p></section>
-<section id="for-teachers"><h2>For teachers</h2><p>Lesson plans, quizzes and worksheets; questions written from your own PDFs; songs and podcasts with real audio; and Sharada, your AI assistant. Free to start; Teacher Pro is ${pricePerMonth('teacher-pro')} a month billed yearly.</p><p><a href="/register">Start free as a teacher</a></p></section>
-<section id="for-students"><h2>For students and parents</h2><p>An AI tutor for any subject, videos, quizzes and activities, and progress tracking for parents, in English, Hindi and Arabic. Student Basic and Parent Basic are free; Student Pro is ${pricePerMonth('student-pro')} a month billed yearly.</p><p><a href="/register">Start learning free</a></p></section>
+<section id="for-schools"><h2>For schools and academies</h2><p>One platform for teachers, students and parents, aligned to your own textbooks: admin dashboard and analytics, role-based access with invite codes, your school’s name and branding, and a staff walkthrough on rollout. School is ${pricePerMonth('school')} a month billed yearly after a 7-day trial. District is ${pricePerMonth('school-pro')} a month.</p><p><a href="/contact">Book a school walkthrough</a></p></section>
+<section id="for-teachers"><h2>For teachers</h2><p>Lesson plans, quizzes and worksheets; questions written from your own PDFs; songs and podcasts with real audio; and Sharada, your AI assistant. The Teacher package is ${pricePerMonth('teacher-pro')} a month billed yearly after a 7-day trial.</p><p><a href="/register">Start a 7-day trial</a></p></section>
+<section id="for-students"><h2>For students and parents</h2><p>An AI tutor for any subject, videos, quizzes and activities, and progress tracking for parents, in English, Hindi and Arabic. Student is ${pricePerMonth('student-pro')} a month and Parent is ${pricePerMonth('parent-pro')} a month, billed yearly after a 7-day trial.</p><p><a href="/register">Start a 7-day trial</a></p></section>
 <section id="pricing"><h2>Simple, published pricing</h2>${PRICING_PLANS.filter((p) => previewIds.includes(p.id)).map(planHtml).join('')}<p><a href="/pricing">See every plan</a></p></section>
 ${trustHtml()}
 <p><a href="/faq">Frequently asked questions</a></p>`;
     case '/faq':
       return `<h1>Frequently asked questions</h1><p>Straight answers on privacy, accuracy, cheating and cost.</p>${faqHtml()}<p>Still have a question? <a href="/contact">Contact us</a>.</p>`;
     case '/pricing':
-      return `<h1>A plan for every role</h1><p>Every MindVault plan and price, in USD. Each account starts with a 7-day token trial. ${FREE_TOOL_COUNT} of the ${AI_TOOL_COUNT} AI tools are free to start; the Curriculum &amp; Textbook Studio needs Pro, and Classroom comes with school and academy accounts.</p>${PRICING_PLANS.map(planHtml).join('')}<p>Questions about a school rollout? <a href="/contact">Contact us</a>.</p>`;
+      return `<h1>A plan for every role</h1><p>Every MindVault package and price, in USD. Each package starts with a 7-day token trial. School and District are separate packages, and Custom Enterprise is a quote.</p>${PRICING_PLANS.map(planHtml).join('')}<p>Questions about a school rollout? <a href="/contact">Contact us</a>.</p>`;
     case '/ai-tools':
-      return `<h1>MindVault AI tools</h1><p>${AI_TOOL_COUNT} AI tools for teachers, students, parents and schools. ${FREE_TOOL_COUNT} are free to start; the Curriculum &amp; Textbook Studio needs Pro, and Classroom comes with school and academy accounts.</p>${aiToolsHtml()}<p><a href="/register">Start free</a> · <a href="/pricing">See pricing</a></p>`;
+      return `<h1>MindVault AI tools</h1><p>${AI_TOOL_COUNT} AI tools for teachers, students, parents and schools. Each package starts with a 7-day token trial. Classroom comes with school and academy accounts.</p>${aiToolsHtml()}<p><a href="/register">Start a 7-day trial</a> · <a href="/pricing">See pricing</a></p>`;
     case '/compare':
       return `<h1>MindVault vs generic AI chatbots</h1><p>General-purpose AI chat tools start from a blank prompt every time and know nothing about your class. MindVault is built around the textbook and syllabus you actually teach.</p>${comparisonHtml()}<p><a href="/register">Start free</a> · <a href="/pricing">See pricing</a></p>`;
     case '/contact':

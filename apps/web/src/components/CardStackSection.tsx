@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { FREE_TOOL_COUNT, PRICING_PLANS, formatPlanAmount, planPrice, type PriceCurrency } from '@/pages/pricingData';
+import { PRICING_PLANS, formatPlanAmount, planPrice, type PriceCurrency } from '@/pages/pricingData';
 
 function yearlyMonthlyPrice(planId: string, currency: PriceCurrency): string {
   const plan = PRICING_PLANS.find((p) => p.id === planId);
@@ -57,8 +57,8 @@ const stackCards = (currency: PriceCurrency): StackCard[] => [
       'Sharada, your AI assistant',
     ],
     imageLeft: true,
-    stat: { value: `${FREE_TOOL_COUNT} AI tools`, label: 'free to start, no card needed' },
-    cta: { label: 'Start free as a teacher', href: '/register', note: `Teacher Pro is ${yearlyMonthlyPrice('teacher-pro', currency)}/month, billed yearly.` },
+    stat: { value: yearlyMonthlyPrice('teacher-pro', currency), label: 'per month after a 7-day trial' },
+    cta: { label: 'Start 7-day trial', href: '/register', note: `Teacher is ${yearlyMonthlyPrice('teacher-pro', currency)}/month, billed yearly.` },
     light: {
       image: '/landing/teachers.jpg',
       imageAlt: 'A teacher with a tablet beside a smart board quiz as students from many backgrounds raise their hands',
@@ -79,8 +79,8 @@ const stackCards = (currency: PriceCurrency): StackCard[] => [
       'English, Hindi & Arabic',
     ],
     imageLeft: false,
-    stat: { value: 'Free', label: 'Student Basic and Parent Basic plans' },
-    cta: { label: 'Start learning free', href: '/register', note: `Student Pro is ${yearlyMonthlyPrice('student-pro', currency)}/month, billed yearly.` },
+    stat: { value: yearlyMonthlyPrice('student-pro', currency), label: 'per month for students after a 7-day trial' },
+    cta: { label: 'Start 7-day trial', href: '/register', note: `Student is ${yearlyMonthlyPrice('student-pro', currency)}/month and Parent is ${yearlyMonthlyPrice('parent-pro', currency)}/month, billed yearly.` },
     light: {
       image: '/landing/students.jpg',
       imageAlt: 'A mother and her two children playing a learning game on a laptop at home',

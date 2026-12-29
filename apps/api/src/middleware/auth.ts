@@ -14,6 +14,7 @@ export interface AuthRequest extends Request {
   platformUserId?: string;
   organizationId?: string | null;
   planType?: PlanType;
+  subscriptionStatus?: string | null;
   auth?: JwtPayload;
   user?: {
     id: string;
@@ -39,6 +40,14 @@ async function attachAuth(req: AuthRequest, payload: JwtPayload): Promise<boolea
     req.platformUserId = user.id;
     req.planType = user.planType;
     req.organizationId = user.organizationId;
+    req.subscriptionStatus = user.subscriptionStatus;
+    if (user.organizationId) {
+      const org = await prisma.organization.findUnique({
+        where: { id: user.organizationId },
+        select: { subscriptionStatus: true },
+      });
+      if (org) req.subscriptionStatus = org.subscriptionStatus;
+    }
     if (user.teacherId) req.teacherId = user.teacherId;
     if (user.parentProfileId) req.parentId = user.parentProfileId;
     return true;
@@ -50,16 +59,28 @@ async function attachAuth(req: AuthRequest, payload: JwtPayload): Promise<boolea
     req.teacherId = teacher.id;
     req.planType = teacher.planType;
     req.organizationId = teacher.organizationId;
-    const platform = await prisma.platformUser.findFirst({ where: { teacherId: teacher.id }, select: { id: true } });
-    if (platform) req.platformUserId = platform.id;
+    const platform = await prisma.platformUser.findFirst({
+      where: { teacherId: teacher.id },
+      select: { id: true, subscriptionStatus: true },
+    });
+    if (platform) {
+      req.platformUserId = platform.id;
+      req.subscriptionStatus = platform.subscriptionStatus;
+    }
     return true;
   }
 
   const parent = await prisma.parent.findUnique({ where: { id: payload.sub } });
   if (!parent) return false;
   req.parentId = parent.id;
-  const platform = await prisma.platformUser.findFirst({ where: { parentProfileId: parent.id }, select: { id: true } });
-  if (platform) req.platformUserId = platform.id;
+  const platform = await prisma.platformUser.findFirst({
+    where: { parentProfileId: parent.id },
+    select: { id: true, subscriptionStatus: true },
+  });
+  if (platform) {
+    req.platformUserId = platform.id;
+    req.subscriptionStatus = platform.subscriptionStatus;
+  }
   return true;
 }
 
@@ -227,7 +248,7 @@ export function requireFeature(feature: FeatureName) {
         res.status(401).json({ error: 'Unauthorized' });
         return;
       }
-      if (!hasFeatureAccess(req.planType, feature)) {
+      if (!hasFeatureAccess(req.planType, feature, req.subscriptionStatus)) {
         res.status(402).json({
           error: `Upgrade required for feature: ${feature}`,
           feature,

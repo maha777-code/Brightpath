@@ -29,10 +29,10 @@ export function ProUpgradeDialog({
         className="relative z-10 w-full max-w-md rounded-3xl border border-slate-700 bg-slate-900 p-6 text-white shadow-2xl"
       >
         <h2 id="pro-upgrade-title" className="text-xl font-bold">
-          Upgrade to Pro
+          Subscribe to continue
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-slate-300">
-          Curriculum & Textbook Studio is available with a Pro subscription. Upgrade to upload textbooks, standards, and syllabus documents.
+          Curriculum & Textbook Studio is included in the Teacher package. Start the 7-day trial or subscribe to upload textbooks, standards, and syllabus documents.
         </p>
         <div className="mt-5 flex flex-wrap gap-3">
           <button
@@ -40,7 +40,7 @@ export function ProUpgradeDialog({
             className="cursor-pointer appearance-none rounded-xl bg-cyan-500 px-4 py-2.5 text-sm font-bold text-slate-950"
             onClick={() => navigate(proUpgradeHref(role))}
           >
-            Upgrade to Pro
+            See pricing
           </button>
           <button
             type="button"

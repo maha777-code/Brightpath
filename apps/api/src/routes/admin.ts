@@ -107,7 +107,7 @@ const rowSchema = z.object({
 /** Invites people by email; each account is created only when its owner accepts the emailed link. */
 router.post('/users/bulk-import', async (req: AuthRequest, res) => {
   try {
-    if (!hasFeatureAccess(req.planType, 'bulk_csv')) {
+    if (!hasFeatureAccess(req.planType, 'bulk_csv', req.subscriptionStatus)) {
       res.status(402).json({ error: 'Bulk CSV import requires a School or Tutor Center plan.' });
       return;
     }

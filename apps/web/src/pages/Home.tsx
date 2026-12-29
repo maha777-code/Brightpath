@@ -102,7 +102,7 @@ const RECENT_ACTIVITY = [
 ] as const;
 
 export function HomePage() {
-  const { role, planType, user, teacher, parent } = useAuth();
+  const { role, planType, subscriptionStatus, user, teacher, parent } = useAuth();
   const email = user?.email ?? teacher?.email ?? parent?.email ?? null;
   const { firstName } = useDisplayUser();
   const workspace = workspaceForRole(role);
@@ -113,7 +113,7 @@ export function HomePage() {
   const [reply, setReply] = useState<string | null>(null);
   const [savedWorksheets, setSavedWorksheets] = useState(() => readSavedWorksheets());
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
-  const studioAccess = hasAiToolAccess({ role, email, planType, requiredPlan: 'pro' });
+  const studioAccess = hasAiToolAccess({ role, email, planType, subscriptionStatus, requiredPlan: 'pro' });
   const { listening, toggle } = useDictation((text) => {
     setPrompt((current) => (current.trim() ? `${current.trim()} ${text}` : text));
     setReply(null);
@@ -344,7 +344,7 @@ export function HomePage() {
                         </div>
                         {locked ? (
                           <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-amber-300">
-                            <Lock className="h-3 w-3" /> Pro
+                            <Lock className="h-3 w-3" /> Subscribe
                           </span>
                         ) : null}
                       </div>

@@ -66,9 +66,9 @@ export function PaymentUpgradeModal({
             value={planType}
             onChange={(e) => setPlanType(e.target.value as BillablePlan)}
           >
-            <option value="student_pro">Student Pro — $5 / month</option>
-            <option value="teacher_pro">Teacher Pro — $10 / month</option>
-            <option value="family_plan">Parent Pro — $10 / month</option>
+            <option value="student_pro">Student — $5 / month</option>
+            <option value="teacher_pro">Teacher — $10 / month</option>
+            <option value="family_plan">Parent — $10 / month</option>
             <option value="tutor_center_pro">Tutor Center — $79 / month</option>
             <option value="school_enterprise">School Campus — $249 / month</option>
           </select>

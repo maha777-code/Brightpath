@@ -33,7 +33,17 @@ function billingCaption(plan: PricingPlan, currency: PriceCurrency, isAnnual: bo
 
 export default function PricingPage() {
   const [searchParams] = useSearchParams();
-  const focusPlan = PRICING_PLANS.find((plan) => plan.id === searchParams.get('plan')) ?? null;
+  const requestedPlan = searchParams.get('plan');
+  const focusPlan =
+    PRICING_PLANS.find((plan) => plan.id === requestedPlan) ??
+    (requestedPlan === 'student-free'
+      ? PRICING_PLANS.find((plan) => plan.id === 'student-pro')
+      : requestedPlan === 'teacher-free'
+        ? PRICING_PLANS.find((plan) => plan.id === 'teacher-pro')
+        : requestedPlan === 'parent-free'
+          ? PRICING_PLANS.find((plan) => plan.id === 'parent-pro')
+          : null) ??
+    null;
   const returnPath = focusPlan ? `/pricing?plan=${focusPlan.id}` : '/pricing';
   const [isAnnual, setIsAnnual] = useState(true);
   const currency = 'USD' as const;
@@ -149,33 +159,17 @@ export default function PricingPage() {
           <article
             key={plan.id}
             id={`plan-${plan.id}`}
-            className={`mv-price-card ${plan.isPro ? 'mv-price-pro' : ''} relative flex flex-col justify-between rounded-3xl border bg-slate-900/90 p-6 shadow-xl backdrop-blur-xl transition-all duration-300 hover:scale-[1.02] ${
+            className={`mv-price-card relative flex flex-col justify-between rounded-3xl border bg-slate-900/90 p-6 shadow-xl backdrop-blur-xl transition-all duration-300 hover:scale-[1.02] ${
               focused
                 ? 'border-amber-400 ring-2 ring-amber-400/40 shadow-[0_0_35px_rgba(251,191,36,0.25)]'
-                : plan.isPro
-                  ? 'border-cyan-500/50 shadow-[0_0_25px_rgba(6,182,212,0.15)]'
-                  : 'border-slate-800 hover:border-slate-700'
+                : 'border-slate-800 hover:border-slate-700'
             }`}
           >
-            {focused ? (
-              <span className="absolute -top-3 left-6 rounded-full bg-amber-400 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-slate-950 shadow">
-                Unlocks Curriculum &amp; Textbook Studio
-              </span>
-            ) : null}
             <div>
               <div className="mb-4 flex items-center justify-between">
-                <span
-                  className={`rounded-lg px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-widest ${
-                    plan.isPro ? 'border border-cyan-500/40 bg-cyan-500/20 text-cyan-300' : 'bg-slate-800 text-slate-400'
-                  }`}
-                >
+                <span className="rounded-lg bg-slate-800 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
                   {plan.badge}
                 </span>
-                {plan.isPro ? (
-                  <span className="rounded-full border border-amber-800/60 bg-amber-950/60 px-2 py-0.5 text-[10px] font-bold text-amber-400">
-                    PRO TIER
-                  </span>
-                ) : null}
               </div>
 
               <h2 className="mb-2 text-xl font-bold text-white">{plan.title}</h2>
@@ -190,7 +184,15 @@ export default function PricingPage() {
 
               <p className="mb-6 min-h-[48px] text-xs leading-relaxed text-slate-300">{plan.description}</p>
 
-              {isCheckoutPlanId(plan.id) ? (
+              {!role && (plan.href === '/register' || plan.href === '/contact') ? (
+                <Link
+                  to={plan.href}
+                  className={`mb-6 flex w-full cursor-pointer appearance-none items-center justify-center gap-1.5 rounded-xl border py-3 text-xs font-bold shadow-md transition-all ${buttonVariantClass[plan.buttonVariant]}`}
+                >
+                  {plan.buttonText}
+                  <ArrowUpRight className="h-4 w-4" />
+                </Link>
+              ) : isCheckoutPlanId(plan.id) ? (
                 <div className="mb-6">
                   <button
                     type="button"
@@ -205,7 +207,7 @@ export default function PricingPage() {
                       </>
                     ) : (
                       <>
-                        {plan.buttonText}
+                        {role ? 'Subscribe' : plan.buttonText}
                         <ArrowUpRight className="h-4 w-4" />
                       </>
                     )}

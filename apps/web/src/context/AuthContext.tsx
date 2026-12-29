@@ -41,6 +41,7 @@ interface AuthContextValue {
   organization: OrganizationPublic | null;
   role: UserRole | null;
   planType: PlanType | null;
+  subscriptionStatus: string | null;
   loading: boolean;
   pendingUpgrade: CurriculumUpgradeEvent | null;
   clearPendingUpgrade: () => void;
@@ -260,6 +261,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const homePath = isAppRole(role) ? homePathForRole(role) : '/login';
+  const subscriptionStatus = organization?.subscriptionStatus ?? user?.subscriptionStatus ?? null;
 
   const value: AuthContextValue = {
     parent,
@@ -268,6 +270,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     organization,
     role,
     planType,
+    subscriptionStatus,
     loading,
     pendingUpgrade,
     clearPendingUpgrade,

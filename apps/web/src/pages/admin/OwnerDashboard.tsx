@@ -111,8 +111,8 @@ function usd(amount: number): string {
 }
 
 function planLabel(planType: string): string {
-  if (planType === 'pro' || planType === 'teacher_pro') return 'Teacher Pro';
-  if (planType === 'center_pro' || planType === 'tutor_center_pro') return 'Center Pro';
+  if (planType === 'pro' || planType === 'teacher_pro') return 'Teacher';
+  if (planType === 'center_pro' || planType === 'tutor_center_pro') return 'Tutor Center';
   return STRIPE_PLAN_PRICES[planType]?.label ?? (planType.endsWith('_free') || planType === 'free' ? 'Free' : planType);
 }
 

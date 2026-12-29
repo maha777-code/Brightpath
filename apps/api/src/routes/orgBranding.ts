@@ -58,7 +58,7 @@ router.get('/branding', async (req: AuthRequest, res) => {
 
 router.patch('/branding', async (req: AuthRequest, res) => {
   try {
-    if (!hasFeatureAccess(req.planType, 'custom_branding')) {
+    if (!hasFeatureAccess(req.planType, 'custom_branding', req.subscriptionStatus)) {
       res.status(402).json({ error: 'Custom branding requires School Enterprise or Center Pro.' });
       return;
     }
@@ -89,7 +89,7 @@ router.patch('/branding', async (req: AuthRequest, res) => {
 });
 
 router.post('/branding/logo', (req: AuthRequest, res, next) => {
-  if (!hasFeatureAccess(req.planType, 'custom_branding')) {
+  if (!hasFeatureAccess(req.planType, 'custom_branding', req.subscriptionStatus)) {
     res.status(402).json({ error: 'Custom branding requires School Enterprise or Center Pro.' });
     return;
   }

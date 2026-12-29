@@ -661,6 +661,7 @@ export {
   isAppRole,
   toAppRole,
   getPlanLimits,
+  planTypeForAccess,
   hasFeatureAccess,
   hasAiToolAccess,
   isOwnerAccess,

@@ -70,7 +70,7 @@ export default function TeacherTools() {
   const [sort, setSort] = useState<ToolsSortKey>('popular');
   const [error, setError] = useState<string | null>(null);
   const [activeTool, setActiveTool] = useState<TeacherToolDefinition | null>(null);
-  const { role, planType, user, teacher, parent } = useAuth();
+  const { role, planType, subscriptionStatus, user, teacher, parent } = useAuth();
   const email = user?.email ?? teacher?.email ?? parent?.email ?? null;
   const [lockedPlan, setLockedPlan] = useState<AiToolPlan | null>(null);
 
@@ -137,7 +137,7 @@ export default function TeacherTools() {
   const canLaunch = (tool: TeacherToolDefinition) =>
     isTeacherToolEnabled(tool.id) &&
     canUserAccessTool(actor, getRegistryTool(tool.id)?.allowedRoles ?? []) &&
-    hasAiToolAccess({ role, email, planType, requiredPlan: tool.requiredPlan ?? 'free' });
+    hasAiToolAccess({ role, email, planType, subscriptionStatus, requiredPlan: tool.requiredPlan ?? 'free' });
   const planLocked = (tool: TeacherToolDefinition) =>
     isTeacherToolEnabled(tool.id) &&
     canUserAccessTool(actor, getRegistryTool(tool.id)?.allowedRoles ?? []) &&
@@ -145,6 +145,7 @@ export default function TeacherTools() {
       role,
       email,
       planType,
+      subscriptionStatus,
       requiredPlan: tool.id === 'curriculum-studio' ? 'pro' : tool.requiredPlan ?? 'free',
     });
 
@@ -155,14 +156,14 @@ export default function TeacherTools() {
       return;
     }
     if (tool.id === 'curriculum-studio' || tool.href === '/tools/curriculum-textbook-studio') {
-      if (!hasAiToolAccess({ role, email, planType, requiredPlan: 'pro' })) {
+      if (!hasAiToolAccess({ role, email, planType, subscriptionStatus, requiredPlan: 'pro' })) {
         setLockedPlan('pro');
         return;
       }
       navigate('/tools/curriculum-textbook-studio');
       return;
     }
-    if (!hasAiToolAccess({ role, email, planType, requiredPlan: tool.requiredPlan ?? 'free' })) {
+    if (!hasAiToolAccess({ role, email, planType, subscriptionStatus, requiredPlan: tool.requiredPlan ?? 'free' })) {
       setLockedPlan(tool.requiredPlan ?? 'pro');
       return;
     }
@@ -287,7 +288,7 @@ export default function TeacherTools() {
                     <div className="flex items-center gap-2">
                       {locked ? (
                         <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-300">
-                          <Lock className="h-3 w-3" /> Pro
+                          <Lock className="h-3 w-3" /> Subscribe
                         </span>
                       ) : null}
                       {teacherToolBadges(tool).map((badge) => (

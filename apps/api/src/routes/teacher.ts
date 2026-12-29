@@ -60,10 +60,11 @@ function requireCurriculumStudioPro(req: AuthRequest, res: Response, next: NextF
     role: req.user?.role,
     email: req.user?.email,
     planType: req.planType,
+    subscriptionStatus: req.subscriptionStatus,
     requiredPlan: 'pro',
   });
   if (!allowed) {
-    res.status(403).json({ error: 'A Pro subscription is required for Curriculum & Textbook Studio.' });
+    res.status(403).json({ error: 'The Teacher package is required for Curriculum & Textbook Studio.' });
     return;
   }
   next();
@@ -197,12 +198,12 @@ router.post('/textbooks/upload', handleTextbookUpload, async (req: AuthRequest, 
   }
 
   const planType = req.planType ?? 'teacher_free';
-  const planMaxBytes = maxPdfBytes(planType);
+  const planMaxBytes = maxPdfBytes(planType, req.subscriptionStatus);
 
   if (file.size > planMaxBytes) {
     fs.unlink(file.path, () => undefined);
     res.status(413).json({
-      error: `File size exceeds the ${Math.round(planMaxBytes / (1024 * 1024))} MB limit for your plan. Upgrade to upload larger textbooks.`,
+      error: `File size exceeds the ${Math.round(planMaxBytes / (1024 * 1024))} MB limit for your plan.`,
       planType,
     });
     return;
@@ -269,7 +270,7 @@ router.post('/textbooks/upload', handleTextbookUpload, async (req: AuthRequest, 
         'Textbook replaced. Previous chapters, videos, and activities were cleared. Click Verify Document to extract the new curriculum.',
       planType,
       replaced: true,
-      ragIndexing: hasFeatureAccess(planType, 'rag_indexing'),
+      ragIndexing: hasFeatureAccess(planType, 'rag_indexing', req.subscriptionStatus),
       organizationId,
     });
     return;
@@ -297,7 +298,7 @@ router.post('/textbooks/upload', handleTextbookUpload, async (req: AuthRequest, 
     message: 'Textbook uploaded. Click Verify Document to parse chapters and build the RAG index.',
     planType,
     replaced: false,
-    ragIndexing: hasFeatureAccess(planType, 'rag_indexing'),
+    ragIndexing: hasFeatureAccess(planType, 'rag_indexing', req.subscriptionStatus),
     organizationId,
   });
 });
@@ -305,9 +306,9 @@ router.post('/textbooks/upload', handleTextbookUpload, async (req: AuthRequest, 
 /** POST /teacher/textbooks/:id/verify — enqueue parse + RAG index; return immediately. */
 router.post('/textbooks/:id/verify', async (req: AuthRequest, res: Response) => {
   const teacherId = req.teacherId!;
-  if (!hasFeatureAccess(req.planType ?? 'teacher_free', 'rag_indexing')) {
+  if (!hasFeatureAccess(req.planType ?? 'teacher_free', 'rag_indexing', req.subscriptionStatus)) {
     res.status(402).json({
-      error: 'RAG indexing requires Teacher Pro or an organization plan. Upgrade to verify documents.',
+      error: 'RAG indexing requires the Teacher package or an organization plan. Subscribe to verify documents.',
       planType: req.planType,
     });
     return;

@@ -32,7 +32,7 @@ const VO_DIR = path.join(here, 'voiceover');
 const VOICES = [process.env.ELEVENLABS_VOICE_ID, 'EXAVITQu4vr4xnSDxMaL', '21m00Tcm4TlvDq8ikWAM'].filter(
   (v, i, all) => v && v.length > 8 && all.indexOf(v) === i,
 );
-const VOICE_SETTINGS = { stability: 0.45, similarity_boost: 0.8, style: 0.3, use_speaker_boost: true, speed: 1.0 };
+const VOICE_SETTINGS = { stability: 0.45, similarity_boost: 0.8, style: 0.3, use_speaker_boost: true, speed: Number(process.env.VOICE_SPEED ?? 1.0) };
 
 mkdirSync(WORK, { recursive: true });
 mkdirSync(VO_DIR, { recursive: true });
@@ -50,8 +50,10 @@ function writePatchedHtml() {
   patch('const SFX = [];', 'const SFX = window.__mvSFX = [];');
   const file = path.join(WORK, 'demo-render.html');
   writeFileSync(file, html);
-  const brand = path.join(path.dirname(SRC), 'brand-assets.js');
-  if (existsSync(brand)) copyFileSync(brand, path.join(WORK, 'brand-assets.js'));
+  for (const name of ['brand-assets.js', 'arcade-assets.js']) {
+    const asset = path.join(path.dirname(SRC), name);
+    if (existsSync(asset)) copyFileSync(asset, path.join(WORK, name));
+  }
   return pathToFileURL(file).href;
 }
 
@@ -142,6 +144,7 @@ async function voiceCue(index, text) {
       body: JSON.stringify({ text, model_id: 'eleven_multilingual_v2', voice_settings: VOICE_SETTINGS }),
     });
     if (res.ok) {
+      if (voiceId !== voices[0]) console.warn(`  cue ${index + 1}: voice ${voices[0]} unavailable, fell back to ${voiceId}`);
       writeFileSync(file, Buffer.from(await res.arrayBuffer()));
       return file;
     }

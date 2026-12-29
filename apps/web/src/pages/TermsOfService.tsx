@@ -115,11 +115,11 @@ export default function TermsOfService() {
           7. Subscriptions, Fees & Billing
         </h2>
         <p>
-          Certain features require paid plans (Teacher Pro, Student Pro, Family Plan, Tutor Center
-          Pro, and School Enterprise). Fees are billed in advance on a recurring monthly or annual
-          basis depending on your selected tier. You may cancel prior to the next renewal cycle.
+          Each role has one package: Student, Parent, Teacher, Tutor Center, School, or District.
+          Each package starts with a 7-day token trial. After the trial, fees are billed in advance
+          on a recurring monthly or annual basis. You may cancel prior to the next renewal cycle.
           Changes take effect at the next billing cycle unless otherwise stated in a school
-          agreement. Free plans remain subject to documented usage limits.
+          agreement. Trial accounts remain subject to the published token limits.
         </p>
       </section>
 

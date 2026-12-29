@@ -42,9 +42,9 @@ export interface CheckoutPlan {
 }
 
 export const CHECKOUT_PLANS: Record<CheckoutPlanId, CheckoutPlan> = {
-  'student-pro': { id: 'student-pro', title: 'Student Pro', planType: 'student_pro', roles: ['student'], scope: 'user' },
-  'teacher-pro': { id: 'teacher-pro', title: 'Teacher Pro', planType: 'teacher_pro', roles: ['teacher'], scope: 'user' },
-  'parent-pro': { id: 'parent-pro', title: 'Parent Pro', planType: 'family_plan', roles: ['parent'], scope: 'user' },
+  'student-pro': { id: 'student-pro', title: 'Student', planType: 'student_pro', roles: ['student'], scope: 'user' },
+  'teacher-pro': { id: 'teacher-pro', title: 'Teacher', planType: 'teacher_pro', roles: ['teacher'], scope: 'user' },
+  'parent-pro': { id: 'parent-pro', title: 'Parent', planType: 'family_plan', roles: ['parent'], scope: 'user' },
   'tutor-center': {
     id: 'tutor-center',
     title: 'Tutor Center',

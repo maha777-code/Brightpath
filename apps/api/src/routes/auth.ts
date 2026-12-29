@@ -301,13 +301,11 @@ router.post('/register/verify', async (req, res) => {
 /** Writes the signup response and returns whether the account was created. */
 async function createRegisteredAccount(data: RegisterData, passwordHash: string, res: Response): Promise<boolean> {
   const role = data.role as AppRole;
-  let planType = (data.planType ?? DEFAULT_PLAN_FOR_ROLE[role]) as PlanType;
+  let planType = DEFAULT_PLAN_FOR_ROLE[role];
 
   try {
     if (role === 'org_admin' || role === 'center_admin') {
-      planType =
-        data.planType ??
-        (role === 'org_admin' ? 'school_enterprise' : 'tutor_center_pro');
+      planType = role === 'org_admin' ? 'school_enterprise' : 'tutor_center_pro';
       const orgType = data.orgType ?? (role === 'org_admin' ? 'school' : 'tutor_center');
 
       const user = await prisma.platformUser.create({
@@ -357,7 +355,7 @@ async function createRegisteredAccount(data: RegisterData, passwordHash: string,
     }
 
     if (role === 'teacher') {
-      planType = (data.planType ?? 'teacher_free') as PlanType;
+      planType = 'teacher_free';
       const teacher = await prisma.teacher.create({
         data: {
           email: data.email,
@@ -398,7 +396,7 @@ async function createRegisteredAccount(data: RegisterData, passwordHash: string,
     }
 
     if (role === 'parent') {
-      planType = (data.planType ?? 'parent_free') as PlanType;
+      planType = 'parent_free';
       const parentProfile = await prisma.parent.create({
         data: {
           email: data.email,
@@ -440,7 +438,7 @@ async function createRegisteredAccount(data: RegisterData, passwordHash: string,
     }
 
     // student
-    planType = (data.planType ?? 'student_free') as PlanType;
+    planType = 'student_free';
     let dob: Date;
     try {
       dob = parseDobInput(data.dateOfBirth!);

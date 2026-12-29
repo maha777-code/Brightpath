@@ -161,8 +161,40 @@ export const PLAN_LIMITS: Record<PlanType, FeatureLimits> = {
   },
 };
 
-export function getPlanLimits(planType: PlanType | string | null | undefined): FeatureLimits {
-  if (planType && planType in PLAN_LIMITS) return PLAN_LIMITS[planType as PlanType];
+/** During the 7-day trial, accounts use the single paid package for their category. */
+export function planTypeForAccess(
+  planType: PlanType | string | null | undefined,
+  subscriptionStatus?: string | null,
+): PlanType | string {
+  if (subscriptionStatus !== 'trialing') return planType ?? 'free';
+  switch (planType) {
+    case 'student_free':
+    case 'student_pro':
+      return 'student_pro';
+    case 'parent_free':
+    case 'family_plan':
+      return 'family_plan';
+    case 'free':
+    case 'teacher_free':
+    case 'teacher_pro':
+    case 'pro':
+      return 'teacher_pro';
+    case 'center_pro':
+    case 'tutor_center_pro':
+      return 'tutor_center_pro';
+    case 'school_enterprise':
+      return 'school_enterprise';
+    default:
+      return planType ?? 'free';
+  }
+}
+
+export function getPlanLimits(
+  planType: PlanType | string | null | undefined,
+  subscriptionStatus?: string | null,
+): FeatureLimits {
+  const effective = planTypeForAccess(planType, subscriptionStatus);
+  if (effective && effective in PLAN_LIMITS) return PLAN_LIMITS[effective as PlanType];
   return PLAN_LIMITS.free;
 }
 
@@ -198,11 +230,12 @@ export function hasAiToolAccess(input: {
   role?: string | null;
   email?: string | null;
   planType?: string | null;
+  subscriptionStatus?: string | null;
   requiredPlan: AiToolPlan;
 }): boolean {
   if (isPlatformOwner(input.role, input.email)) return true;
   if (input.requiredPlan === 'free') return true;
-  const plan = input.planType ?? 'free';
+  const plan = planTypeForAccess(input.planType, input.subscriptionStatus);
   const center =
     plan === 'tutor_center_pro' ||
     plan === 'school_enterprise' ||
@@ -216,16 +249,23 @@ export function hasAiToolAccess(input: {
 export function hasFeatureAccess(
   planType: PlanType | string | null | undefined,
   feature: FeatureName,
+  subscriptionStatus?: string | null,
 ): boolean {
-  return getPlanLimits(planType).features.includes(feature);
+  return getPlanLimits(planType, subscriptionStatus).features.includes(feature);
 }
 
-export function maxPdfBytes(planType: PlanType | string | null | undefined): number {
-  return getPlanLimits(planType).pdfUploadMb * 1024 * 1024;
+export function maxPdfBytes(
+  planType: PlanType | string | null | undefined,
+  subscriptionStatus?: string | null,
+): number {
+  return getPlanLimits(planType, subscriptionStatus).pdfUploadMb * 1024 * 1024;
 }
 
-export function maxPdfCount(planType: PlanType | string | null | undefined): number | null {
-  return getPlanLimits(planType).pdfUploadCount;
+export function maxPdfCount(
+  planType: PlanType | string | null | undefined,
+  subscriptionStatus?: string | null,
+): number | null {
+  return getPlanLimits(planType, subscriptionStatus).pdfUploadCount;
 }
 
 export interface PlatformUserPublic {
@@ -264,12 +304,12 @@ export const STRIPE_PLAN_PRICES: Record<
   teacher_pro: {
     monthlyEnv: 'STRIPE_PRICE_TEACHER_PRO_MONTHLY',
     yearlyEnv: 'STRIPE_PRICE_TEACHER_PRO_YEARLY',
-    label: 'Teacher Pro',
+    label: 'Teacher',
   },
   tutor_center_pro: {
     monthlyEnv: 'STRIPE_PRICE_CENTER_PRO_MONTHLY',
     yearlyEnv: 'STRIPE_PRICE_CENTER_PRO_YEARLY',
-    label: 'Tutor Center Pro',
+    label: 'Tutor Center',
   },
   family_plan: {
     monthlyEnv: 'STRIPE_PRICE_FAMILY_MONTHLY',
