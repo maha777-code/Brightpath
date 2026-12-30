@@ -4,6 +4,7 @@ import { WorksheetGenerator } from '@/pages/TeacherTools/WorksheetGenerator';
 import { QuizGenerator } from '@/pages/TeacherTools/QuizGenerator';
 import LessonPlanGenerator from '@/pages/TeacherTools/LessonPlanGenerator';
 import SongGeneratorDashboard from '@/pages/TeacherTools/SongGeneratorDashboard';
+import PodcastGenerator from '@/pages/TeacherTools/PodcastGenerator';
 import { GamifiedActivityGenerator } from '@/pages/TeacherTools/GamifiedActivityGenerator';
 import { ClassroomApp } from '@/pages/TeacherTools/Classroom';
 import { PresentationGenerator } from '@/pages/TeacherTools/PresentationGenerator';
@@ -39,6 +40,8 @@ export function ToolRenderer({ tool, mode = 'production', embed = false, hideHea
         return <LessonPlanGenerator embedded={childEmbedded} />;
       case 'SongGenerator':
         return <SongGeneratorDashboard embedded={childEmbedded} />;
+      case 'PodcastGenerator':
+        return <PodcastGenerator embedded={childEmbedded} />;
       case 'GamifiedActivity':
         return <GamifiedActivityGenerator embedded={childEmbedded} />;
       case 'Classroom':

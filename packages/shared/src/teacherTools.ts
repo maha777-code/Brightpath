@@ -423,6 +423,62 @@ export interface TeacherSongsListResponse {
   plusLimit: number;
 }
 
+export const PODCAST_GRADE_LEVELS = ['K–2', '3–5', '6–8', '9–12'] as const;
+
+export const PODCAST_STYLES = [
+  'Storytelling',
+  'Interview',
+  'Explainer',
+  'News report',
+  'Debate',
+] as const;
+
+export const PODCAST_FORMATS = ['Single host', 'Two hosts', 'Interview'] as const;
+
+export const PODCAST_DURATIONS = ['Short ~2 min', 'Medium ~5 min', 'Long ~8 min'] as const;
+
+export const PODCAST_VOICES = [
+  { id: 'warm-host', label: 'Warm host' },
+  { id: 'clear-narrator', label: 'Clear narrator' },
+] as const;
+
+export interface PodcastScriptPayload {
+  topic: string;
+  gradeLevel: string;
+  podcastStyle: string;
+  format: string;
+  duration: string;
+  customInstructions?: string;
+  standards?: string;
+}
+
+export interface PodcastScriptDraft extends PodcastScriptPayload {
+  title: string;
+  script: string;
+}
+
+export interface PodcastRenderPayload extends PodcastScriptDraft {
+  hostVoiceId: string;
+  guestVoiceId?: string;
+}
+
+export interface TeacherPodcast {
+  id: string;
+  title: string;
+  topic: string;
+  script: string;
+  gradeLevel: string;
+  podcastStyle: string;
+  format: string;
+  duration: string;
+  hostVoiceId: string;
+  hostVoiceLabel: string;
+  guestVoiceId?: string;
+  guestVoiceLabel?: string;
+  audioUrl?: string;
+  createdAt: string;
+}
+
 export interface SongDeleteResponse {
   ok: true;
   id: string;

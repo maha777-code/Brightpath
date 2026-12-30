@@ -9,6 +9,7 @@ import {
   Gamepad2,
   ListChecks,
   Lock,
+  LockOpen,
   Mail,
   MessageSquare,
   Mic,
@@ -51,6 +52,9 @@ type OwnerUserRow = {
   subscriptionStatus: string;
   organizationName: string | null;
   createdAt: string;
+  billingKind: 'paid' | 'trial' | 'unpaid';
+  amountPaidCents: number | null;
+  accountLocked: boolean;
 };
 
 type DraftTool = {
@@ -133,6 +137,24 @@ function formatSignupDate(iso: string): string {
   });
 }
 
+function billingLabel(row: OwnerUserRow): string {
+  if (row.billingKind === 'paid') return 'Paid';
+  if (row.billingKind === 'trial') return 'Trial';
+  if (row.subscriptionStatus === 'past_due') return 'Past due';
+  if (row.subscriptionStatus === 'canceled') return 'Canceled';
+  return 'Unpaid';
+}
+
+function amountPaidLabel(cents: number | null): string {
+  if (cents == null) return '—';
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
+    maximumFractionDigits: 2,
+  }).format(cents / 100);
+}
+
 export default function OwnerDashboard() {
   const { role, loading, homePath, user, teacher, parent } = useAuth();
   const navigate = useNavigate();
@@ -151,6 +173,7 @@ export default function OwnerDashboard() {
   const [usersQuery, setUsersQuery] = useState('');
   const [usersLoading, setUsersLoading] = useState(false);
   const [usersError, setUsersError] = useState('');
+  const [lockBusyId, setLockBusyId] = useState<string | null>(null);
   const [tools, setTools] = useState<DraftTool[]>(() =>
     TEACHER_TOOLS_CATALOG.map((tool) => ({
       id: tool.id,
@@ -603,7 +626,7 @@ export default function OwnerDashboard() {
               <div>
                 <h1 className="text-4xl font-black tracking-tight text-white">Users</h1>
                 <p className="mt-1 text-sm text-slate-400">
-                  Every MindVault account — email, role, plan, and signup date. Owner only.
+                  Every MindVault account — email, role, plan, paid or trial, amount paid, and account lock. Owner only.
                 </p>
               </div>
               <label className="relative block w-full max-w-sm">
@@ -630,24 +653,30 @@ export default function OwnerDashboard() {
                       <th className="px-4 py-3">Email</th>
                       <th className="px-4 py-3">Role</th>
                       <th className="px-4 py-3">Plan</th>
+                      <th className="px-4 py-3">Billing</th>
+                      <th className="px-4 py-3">Amount paid</th>
                       <th className="px-4 py-3">Signup date</th>
+                      <th className="px-4 py-3">Account</th>
                     </tr>
                   </thead>
                   <tbody>
                     {usersLoading ? (
                       <tr>
-                        <td colSpan={4} className="px-4 py-10 text-center text-slate-400">
+                        <td colSpan={7} className="px-4 py-10 text-center text-slate-400">
                           Loading users…
                         </td>
                       </tr>
                     ) : platformUsers.length === 0 ? (
                       <tr>
-                        <td colSpan={4} className="px-4 py-10 text-center text-slate-400">
+                        <td colSpan={7} className="px-4 py-10 text-center text-slate-400">
                           {usersQuery.trim() ? 'No users match that search.' : 'No users found.'}
                         </td>
                       </tr>
                     ) : (
-                      platformUsers.map((row) => (
+                      platformUsers.map((row) => {
+                        const ownerAccount = isPlatformOwner(row.role, row.email);
+                        const selfAccount = row.email.toLowerCase() === (email ?? '').toLowerCase();
+                        return (
                         <tr key={row.id} className="border-b border-slate-800/80 last:border-0 hover:bg-slate-900/40">
                           <td className="px-4 py-3 align-top">
                             <div className="font-semibold text-white">{row.email}</div>
@@ -664,9 +693,67 @@ export default function OwnerDashboard() {
                               {row.subscriptionStatus}
                             </div>
                           </td>
+                          <td className="px-4 py-3 align-top">
+                            <div
+                              className={
+                                row.billingKind === 'paid'
+                                  ? 'font-semibold text-emerald-300'
+                                  : row.billingKind === 'trial'
+                                    ? 'font-semibold text-amber-300'
+                                    : 'font-semibold text-slate-300'
+                              }
+                            >
+                              {billingLabel(row)}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3 align-top text-slate-200">
+                            {row.billingKind === 'paid' ? amountPaidLabel(row.amountPaidCents) : '—'}
+                          </td>
                           <td className="px-4 py-3 align-top text-slate-300">{formatSignupDate(row.createdAt)}</td>
+                          <td className="px-4 py-3 align-top">
+                            <div className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
+                              {row.accountLocked ? 'Locked' : 'Open'}
+                            </div>
+                            {ownerAccount || selfAccount ? (
+                              <div className="mt-1 text-xs text-slate-500">Owner account</div>
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={lockBusyId === row.id}
+                                onClick={() => {
+                                  const nextLocked = !row.accountLocked;
+                                  const confirmed = window.confirm(
+                                    nextLocked
+                                      ? `Lock ${row.email}? They will not be able to sign in.`
+                                      : `Unlock ${row.email}? They will be able to sign in again.`,
+                                  );
+                                  if (!confirmed) return;
+                                  setLockBusyId(row.id);
+                                  setUsersError('');
+                                  api
+                                    .ownerSetUserLock(row.id, nextLocked)
+                                    .then((result) => {
+                                      setPlatformUsers((current) =>
+                                        current.map((item) =>
+                                          item.id === result.id ? { ...item, accountLocked: result.accountLocked } : item,
+                                        ),
+                                      );
+                                    })
+                                    .catch((err) => {
+                                      setUsersError(err instanceof Error ? err.message : 'Could not update account lock.');
+                                    })
+                                    .finally(() => setLockBusyId(null));
+                                }}
+                                className="mt-1 inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-700 bg-transparent px-2.5 py-1.5 text-xs font-bold text-slate-200 disabled:cursor-wait disabled:opacity-60"
+                              >
+                                {row.accountLocked ? <LockOpen className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
+                                {lockBusyId === row.id ? 'Saving…' : row.accountLocked ? 'Unlock' : 'Lock'}
+                              </button>
+                            )}
+                          </td>
                         </tr>
-                      ))
+                        );
+                      })
                     )}
                   </tbody>
                 </table>
@@ -783,7 +870,6 @@ function AdminToolPreview({ tool, onClose }: { tool: ToolDefinition; onClose: ()
       onClose={onClose}
       toolName={tool.title}
       description={tool.description}
-      defaultExpanded={tool.id === 'quiz-generator'}
     >
       <ToolRenderer tool={tool} mode="admin-preview" hideHeader onClose={onClose} />
     </AIToolWizardModal>

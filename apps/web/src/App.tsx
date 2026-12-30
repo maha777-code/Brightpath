@@ -33,6 +33,7 @@ import TeacherTools from '@/pages/TeacherTools';
 import TeacherToolPage from '@/pages/TeacherToolPage';
 import SongGeneratorDashboard from '@/pages/TeacherTools/SongGeneratorDashboard';
 import SongGeneratorCreate from '@/pages/TeacherTools/SongGeneratorCreate';
+import PodcastGenerator from '@/pages/TeacherTools/PodcastGenerator';
 import LessonPlanGenerator from '@/pages/TeacherTools/LessonPlanGenerator';
 import SavedLessonPlans from '@/pages/SavedLessonPlans';
 import TeacherChapterManagePage from '@/pages/TeacherChapterManagePage';
@@ -361,6 +362,7 @@ export default function App() {
         <Route path="/teacher/tools" element={<ProtectedSignedIn><TeacherTools /></ProtectedSignedIn>} />
         <Route path="/teacher/tools/song-generator/new" element={<ProtectedSignedIn><ToolAccessGate toolId="song-generator"><SongGeneratorCreate /></ToolAccessGate></ProtectedSignedIn>} />
         <Route path="/teacher/tools/song-generator" element={<ProtectedSignedIn><ToolAccessGate toolId="song-generator"><SongGeneratorDashboard /></ToolAccessGate></ProtectedSignedIn>} />
+        <Route path="/teacher/tools/podcast-generator" element={<ProtectedSignedIn><ToolAccessGate toolId="podcast-generator"><PodcastGenerator /></ToolAccessGate></ProtectedSignedIn>} />
         <Route path="/teacher/tools/lesson-plan-generator" element={<ProtectedSignedIn><ToolAccessGate toolId="lesson-plan"><LessonPlanGenerator /></ToolAccessGate></ProtectedSignedIn>} />
         <Route path="/teacher/resources/lesson-plans" element={<ProtectedSignedIn><SavedLessonPlans /></ProtectedSignedIn>} />
         <Route path="/teacher/tools/:toolId" element={<ProtectedSignedIn><TeacherToolPage /></ProtectedSignedIn>} />

@@ -541,7 +541,6 @@ export function StudentWorkspace({ view = 'home' }: { view?: 'home' | 'tools' })
           onClose={() => setActive(null)}
           toolName={active.title}
           description={active.description}
-          defaultExpanded={active.id === 'quiz-generator'}
         >
           <ToolRenderer tool={active} embed hideHeader onClose={() => setActive(null)} />
         </AIToolWizardModal>

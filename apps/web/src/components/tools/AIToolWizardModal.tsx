@@ -17,7 +17,7 @@ export function AIToolWizardModal({
   toolName,
   description,
   children,
-  defaultExpanded = false,
+  defaultExpanded = true,
 }: AIToolWizardModalProps) {
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
 

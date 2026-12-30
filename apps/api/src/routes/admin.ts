@@ -6,6 +6,7 @@ import { requireRoles, requireSignedIn, type AuthRequest } from '../middleware/a
 import { toPlatformUser, uniqueInviteCode } from '../lib/platformSerializers.js';
 import { isMailConfigured } from '../lib/mailer.js';
 import { emailInvite, pendingInviteEmails, upsertInvite } from '../lib/accountInvites.js';
+import { amountPaidCents, checkoutPlanIdFor, ownerBillingKind } from '../lib/ownerUserBilling.js';
 
 const router = Router();
 
@@ -73,25 +74,141 @@ router.get('/owner/users', requireSignedIn, async (req: AuthRequest, res) => {
         role: true,
         planType: true,
         subscriptionStatus: true,
+        billingInterval: true,
+        accountLocked: true,
         createdAt: true,
-        organization: { select: { name: true } },
+        organizationId: true,
+        organization: {
+          select: {
+            name: true,
+            type: true,
+            planType: true,
+            subscriptionStatus: true,
+            billingInterval: true,
+            maxLicenses: true,
+            tokenWallet: { select: { grantKind: true } },
+          },
+        },
+        tokenWallet: { select: { grantKind: true } },
       },
     });
+    const userIds = users.map((row) => row.id);
+    const orgIds = [...new Set(users.map((row) => row.organizationId).filter((id): id is string => Boolean(id)))];
+    const subscriptions =
+      userIds.length === 0
+        ? []
+        : await prisma.dodoSubscription.findMany({
+            where: {
+              OR: [
+                { platformUserId: { in: userIds } },
+                ...(orgIds.length ? [{ organizationId: { in: orgIds } }] : []),
+              ],
+            },
+            orderBy: { updatedAt: 'desc' },
+            select: {
+              platformUserId: true,
+              organizationId: true,
+              planId: true,
+              status: true,
+              amountCents: true,
+              billingInterval: true,
+            },
+          });
     res.json({
-      users: users.map((row) => ({
-        id: row.id,
-        email: row.email,
-        name: row.name,
-        role: row.role,
-        planType: row.planType,
-        subscriptionStatus: row.subscriptionStatus,
-        organizationName: row.organization?.name ?? null,
-        createdAt: row.createdAt.toISOString(),
-      })),
+      users: users.map((row) => {
+        const org = row.organization;
+        const planType = org?.planType ?? row.planType;
+        const subscriptionStatus = org?.subscriptionStatus ?? row.subscriptionStatus;
+        const billingInterval = org?.billingInterval ?? row.billingInterval;
+        const grantKind = org?.tokenWallet?.grantKind ?? row.tokenWallet?.grantKind ?? null;
+        const matches = subscriptions.filter(
+          (sub) =>
+            (row.organizationId && sub.organizationId === row.organizationId) || sub.platformUserId === row.id,
+        );
+        const subscription = matches.find((sub) => sub.status === 'active') ?? matches[0] ?? null;
+        const billingKind = ownerBillingKind({
+          planType,
+          subscriptionStatus,
+          grantKind,
+          dodoStatus: subscription?.status,
+        });
+        const checkoutPlanId = checkoutPlanIdFor({
+          role: row.role,
+          planType,
+          orgType: org?.type,
+          checkoutPlanId: subscription?.planId,
+          maxLicenses: org?.maxLicenses,
+        });
+        return {
+          id: row.id,
+          email: row.email,
+          name: row.name,
+          role: row.role,
+          planType: row.planType,
+          subscriptionStatus,
+          organizationName: org?.name ?? null,
+          createdAt: row.createdAt.toISOString(),
+          billingKind,
+          amountPaidCents: amountPaidCents({
+            billingKind,
+            amountCents: subscription?.amountCents,
+            checkoutPlanId,
+            billingInterval: subscription?.billingInterval ?? billingInterval,
+          }),
+          accountLocked: row.accountLocked,
+        };
+      }),
     });
   } catch (err) {
     console.error('Owner users list failed:', err);
     res.status(500).json({ error: 'Could not load users' });
+  }
+});
+
+const lockSchema = z.object({ locked: z.boolean() });
+
+/** Lock or unlock a platform account. Platform owner only. */
+router.patch('/owner/users/:id/lock', requireSignedIn, async (req: AuthRequest, res) => {
+  if (!isPlatformOwner(req.auth?.role, req.user?.email)) {
+    res.status(403).json({ error: 'Platform owner access required' });
+    return;
+  }
+  const parsed = lockSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'locked must be true or false' });
+    return;
+  }
+  const targetId = String(req.params.id ?? '');
+  if (!targetId) {
+    res.status(400).json({ error: 'User id is required' });
+    return;
+  }
+  try {
+    const target = await prisma.platformUser.findUnique({
+      where: { id: targetId },
+      select: { id: true, email: true, role: true, accountLocked: true },
+    });
+    if (!target) {
+      res.status(404).json({ error: 'User not found' });
+      return;
+    }
+    if (target.id === req.platformUserId || target.id === req.user?.id) {
+      res.status(400).json({ error: 'You cannot lock your own account' });
+      return;
+    }
+    if (isPlatformOwner(target.role, target.email)) {
+      res.status(400).json({ error: 'Platform owner accounts cannot be locked' });
+      return;
+    }
+    const updated = await prisma.platformUser.update({
+      where: { id: target.id },
+      data: { accountLocked: parsed.data.locked },
+      select: { id: true, accountLocked: true },
+    });
+    res.json({ id: updated.id, accountLocked: updated.accountLocked });
+  } catch (err) {
+    console.error('Owner user lock failed:', err);
+    res.status(500).json({ error: 'Could not update account lock' });
   }
 });
 

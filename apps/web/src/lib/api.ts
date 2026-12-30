@@ -300,6 +300,10 @@ import type {
   TeacherSong,
   TeacherSongsListResponse,
   SongDeleteResponse,
+  PodcastScriptPayload,
+  PodcastScriptDraft,
+  PodcastRenderPayload,
+  TeacherPodcast,
   GenerateActivityRequest,
   GenerateActivityResponse,
   GenerationTemplate,
@@ -464,9 +468,18 @@ export const api = {
         subscriptionStatus: string;
         organizationName: string | null;
         createdAt: string;
+        billingKind: 'paid' | 'trial' | 'unpaid';
+        amountPaidCents: number | null;
+        accountLocked: boolean;
       }[];
     }>(`/admin/owner/users${suffix}`);
   },
+
+  ownerSetUserLock: (id: string, locked: boolean) =>
+    request<{ id: string; accountLocked: boolean }>(`/admin/owner/users/${id}/lock`, {
+      method: 'PATCH',
+      body: JSON.stringify({ locked }),
+    }),
 
   submitFeedback: (body: {
     rating: number;
@@ -894,6 +907,20 @@ export const api = {
     request<TeacherSong>('/teacher/songs/render-audio', {
       method: 'POST',
       body: JSON.stringify(body),
+    }),
+
+  generatePodcastScript: (body: PodcastScriptPayload) =>
+    request<PodcastScriptDraft>('/teacher/podcasts/generate-script', {
+      method: 'POST',
+      body: JSON.stringify(body),
+      timeoutMs: 90_000,
+    }),
+
+  renderPodcastAudio: (body: PodcastRenderPayload) =>
+    request<TeacherPodcast>('/teacher/podcasts/render-audio', {
+      method: 'POST',
+      body: JSON.stringify(body),
+      timeoutMs: 240_000,
     }),
 
   deleteTeacherSong: (id: string) =>

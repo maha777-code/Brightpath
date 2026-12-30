@@ -41,7 +41,7 @@ async function hasPublicColumn(table: string, column: string): Promise<boolean> 
 /** True when login + teacher video pipeline columns are present. */
 export async function isDatabaseSchemaCurrent(): Promise<boolean> {
   try {
-    const [platformPlan, teacherPlan, videoStatus, cuesJson, activityTable, activityContent, attachmentTable, videoTemplateCol, activityTemplateCol, toolFavoriteTable, productFeedbackTable, tokenWalletTable] =
+    const [platformPlan, teacherPlan, videoStatus, cuesJson, activityTable, activityContent, attachmentTable, videoTemplateCol, activityTemplateCol, toolFavoriteTable, productFeedbackTable, tokenWalletTable, accountLockedCol, dodoAmountCol] =
       await Promise.all([
         hasPublicColumn('PlatformUser', 'planType'),
         hasPublicColumn('Teacher', 'planType'),
@@ -55,6 +55,8 @@ export async function isDatabaseSchemaCurrent(): Promise<boolean> {
         hasPublicTable('TeacherToolFavorite'),
         hasPublicTable('ProductFeedback'),
         hasPublicTable('TokenWallet'),
+        hasPublicColumn('PlatformUser', 'accountLocked'),
+        hasPublicColumn('DodoSubscription', 'amountCents'),
       ]);
     return (
       platformPlan &&
@@ -68,7 +70,9 @@ export async function isDatabaseSchemaCurrent(): Promise<boolean> {
       activityTemplateCol &&
       toolFavoriteTable &&
       productFeedbackTable &&
-      tokenWalletTable
+      tokenWalletTable &&
+      accountLockedCol &&
+      dodoAmountCol
     );
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
@@ -140,6 +144,8 @@ async function ensureDodoTables(): Promise<void> {
       "organizationId" TEXT,
       "cancelAtNextBillingDate" BOOLEAN NOT NULL DEFAULT false,
       "nextBillingDate" TIMESTAMP(3),
+      "amountCents" INTEGER,
+      "billingInterval" TEXT,
       "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
       "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
       CONSTRAINT "DodoSubscription_pkey" PRIMARY KEY ("subscriptionId")
@@ -151,6 +157,8 @@ async function ensureDodoTables(): Promise<void> {
   await prisma.$executeRawUnsafe(
     `CREATE INDEX IF NOT EXISTS "DodoSubscription_organizationId_idx" ON "DodoSubscription"("organizationId")`,
   );
+  await prisma.$executeRawUnsafe(`ALTER TABLE "DodoSubscription" ADD COLUMN IF NOT EXISTS "amountCents" INTEGER`);
+  await prisma.$executeRawUnsafe(`ALTER TABLE "DodoSubscription" ADD COLUMN IF NOT EXISTS "billingInterval" TEXT`);
   await prisma.$executeRawUnsafe(`
     CREATE TABLE IF NOT EXISTS "DodoWebhookEvent" (
       "webhookId" TEXT NOT NULL,
@@ -159,6 +167,12 @@ async function ensureDodoTables(): Promise<void> {
       CONSTRAINT "DodoWebhookEvent_pkey" PRIMARY KEY ("webhookId")
     )
   `);
+}
+
+async function ensureOwnerUserColumns(): Promise<void> {
+  await prisma.$executeRawUnsafe(
+    `ALTER TABLE "PlatformUser" ADD COLUMN IF NOT EXISTS "accountLocked" BOOLEAN NOT NULL DEFAULT false`,
+  );
 }
 
 async function ensureTokenTables(): Promise<void> {
@@ -368,6 +382,9 @@ export async function ensureDatabaseSchema(): Promise<void> {
   });
   await ensureTokenTables().catch((err) => {
     console.warn('Token wallet tables were not created:', err instanceof Error ? err.message : err);
+  });
+  await ensureOwnerUserColumns().catch((err) => {
+    console.warn('Owner user columns were not created:', err instanceof Error ? err.message : err);
   });
 
   if (!autoPushEnabled()) {

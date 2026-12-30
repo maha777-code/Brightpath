@@ -640,6 +640,7 @@ model PlatformUser {
   aiDoubtsResetAt        DateTime?
   subscriptionStatus     SubscriptionStatus @default(active)
   billingInterval        BillingInterval?
+  accountLocked          Boolean            @default(false)
   stripeCustomerId       String?
   stripeSubscriptionId   String?
   razorpayCustomerId     String?
@@ -901,6 +902,8 @@ model DodoSubscription {
   organizationId         String?
   cancelAtNextBillingDate Boolean  @default(false)
   nextBillingDate        DateTime?
+  amountCents            Int?
+  billingInterval        String?
   createdAt              DateTime  @default(now())
   updatedAt              DateTime  @default(now())
 

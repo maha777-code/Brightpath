@@ -5,6 +5,8 @@ import type {
   WorksheetGeneratorResponse,
   SongLyricsPayload,
   SongLyricsDraft,
+  PodcastScriptPayload,
+  PodcastScriptDraft,
   LessonPlanPayload,
   LessonPlanResponse,
   PresentationPayload,
@@ -402,6 +404,65 @@ export async function generateSongLyrics(input: SongLyricsPayload): Promise<Song
     gradeLevel: input.gradeLevel,
     songStyle: input.songStyle,
     customInstructions: input.customInstructions,
+  };
+}
+
+const PODCAST_SCRIPT_SYSTEM = `You write original, classroom-safe educational podcast scripts for K-12 students.
+Return strict JSON with keys: title (string), script (string).
+The script must be spoken dialogue or narration only, with each turn on its own line and a speaker label.
+Use these speaker labels exactly:
+- Single host: Host
+- Two hosts: Host A and Host B
+- Interview: Host and Guest
+Match the requested grade level, style, format, and duration.
+Approximate spoken length: Short ~2 min is about 280 words, Medium ~5 min is about 700 words, Long ~8 min is about 1100 words.
+Keep facts accurate, language age-appropriate, and the episode useful for classroom listening.
+If standards are provided, align the explanation to those standards without reading the codes aloud unless that helps students.
+Do not include markdown, stage directions, or extra commentary.`;
+
+function podcastWordTarget(duration: string): string {
+  if (/long/i.test(duration)) return 'about 1100 words, roughly 8 minutes spoken';
+  if (/medium/i.test(duration)) return 'about 700 words, roughly 5 minutes spoken';
+  return 'about 280 words, roughly 2 minutes spoken';
+}
+
+export async function generatePodcastScript(input: PodcastScriptPayload): Promise<PodcastScriptDraft> {
+  const llm = requireAiProvider('podcast');
+  const topic = input.topic.trim();
+  const raw = await runAi(
+    'podcast',
+    () =>
+      llm.completeJson<{ title?: unknown; script?: unknown }>({
+        system: PODCAST_SCRIPT_SYSTEM,
+        user: [
+          `Topic: ${topic}`,
+          `Grade level: ${input.gradeLevel}`,
+          `Podcast style: ${input.podcastStyle}`,
+          `Format: ${input.format}`,
+          `Duration: ${input.duration} (${podcastWordTarget(input.duration)})`,
+          input.customInstructions?.trim()
+            ? `Custom instructions: ${input.customInstructions.trim()}`
+            : '',
+          input.standards?.trim() ? `Standards to align to: ${input.standards.trim()}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n'),
+        timeoutMs: SONG_LYRICS_LLM_TIMEOUT_MS,
+      }),
+    { timeoutHint: 'Please try again.' },
+  );
+  const script = String(raw.script ?? '').trim();
+  if (!script) throw aiUnusable('podcast', 'Please try again.');
+  return {
+    title: String(raw.title ?? '').trim() || `${topic || 'Class'} Podcast`,
+    script,
+    topic,
+    gradeLevel: input.gradeLevel,
+    podcastStyle: input.podcastStyle,
+    format: input.format,
+    duration: input.duration,
+    customInstructions: input.customInstructions,
+    standards: input.standards,
   };
 }
 

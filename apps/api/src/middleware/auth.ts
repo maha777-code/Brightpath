@@ -15,6 +15,7 @@ export interface AuthRequest extends Request {
   organizationId?: string | null;
   planType?: PlanType;
   subscriptionStatus?: string | null;
+  accountLocked?: boolean;
   auth?: JwtPayload;
   user?: {
     id: string;
@@ -41,6 +42,7 @@ async function attachAuth(req: AuthRequest, payload: JwtPayload): Promise<boolea
     req.planType = user.planType;
     req.organizationId = user.organizationId;
     req.subscriptionStatus = user.subscriptionStatus;
+    req.accountLocked = user.accountLocked;
     if (user.organizationId) {
       const org = await prisma.organization.findUnique({
         where: { id: user.organizationId },
@@ -61,11 +63,12 @@ async function attachAuth(req: AuthRequest, payload: JwtPayload): Promise<boolea
     req.organizationId = teacher.organizationId;
     const platform = await prisma.platformUser.findFirst({
       where: { teacherId: teacher.id },
-      select: { id: true, subscriptionStatus: true },
+      select: { id: true, subscriptionStatus: true, accountLocked: true },
     });
     if (platform) {
       req.platformUserId = platform.id;
       req.subscriptionStatus = platform.subscriptionStatus;
+      req.accountLocked = platform.accountLocked;
     }
     return true;
   }
@@ -75,12 +78,19 @@ async function attachAuth(req: AuthRequest, payload: JwtPayload): Promise<boolea
   req.parentId = parent.id;
   const platform = await prisma.platformUser.findFirst({
     where: { parentProfileId: parent.id },
-    select: { id: true, subscriptionStatus: true },
+    select: { id: true, subscriptionStatus: true, accountLocked: true },
   });
   if (platform) {
     req.platformUserId = platform.id;
     req.subscriptionStatus = platform.subscriptionStatus;
+    req.accountLocked = platform.accountLocked;
   }
+  return true;
+}
+
+function rejectLockedAccount(req: AuthRequest, res: Response): boolean {
+  if (!req.accountLocked) return false;
+  res.status(403).json({ error: 'This account is locked.' });
   return true;
 }
 
@@ -104,6 +114,7 @@ export async function requireAuth(req: AuthRequest, res: Response, next: NextFun
       res.status(401).json({ error: 'Unauthorized' });
       return;
     }
+    if (rejectLockedAccount(req, res)) return;
     next();
   } catch {
     res.status(401).json({ error: 'Invalid token' });
@@ -161,6 +172,7 @@ export async function requireTeacher(req: AuthRequest, res: Response, next: Next
       res.status(401).json({ error: 'Unauthorized' });
       return;
     }
+    if (rejectLockedAccount(req, res)) return;
 
     let teacherId = req.teacherId ?? null;
     if (!teacherId && payload.role === 'teacher' && !payload.platform) {
@@ -202,6 +214,7 @@ export async function requireSignedIn(req: AuthRequest, res: Response, next: Nex
       res.status(401).json({ error: 'Unauthorized' });
       return;
     }
+    if (rejectLockedAccount(req, res)) return;
     next();
   } catch {
     res.status(401).json({ error: 'Invalid token' });
@@ -222,6 +235,7 @@ export function requireRoles(...roles: AppRole[]) {
         res.status(401).json({ error: 'Unauthorized' });
         return;
       }
+      if (rejectLockedAccount(req, res)) return;
       const role = payload.role as AppRole;
       if (!roles.includes(role)) {
         res.status(403).json({ error: `Requires one of: ${roles.join(', ')}` });
@@ -248,6 +262,7 @@ export function requireFeature(feature: FeatureName) {
         res.status(401).json({ error: 'Unauthorized' });
         return;
       }
+      if (rejectLockedAccount(req, res)) return;
       if (!hasFeatureAccess(req.planType, feature, req.subscriptionStatus)) {
         res.status(402).json({
           error: `Upgrade required for feature: ${feature}`,

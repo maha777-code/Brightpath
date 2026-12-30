@@ -284,6 +284,11 @@ async function syncSubscription(tx: Tx, sub: DodoSubscriptionData) {
     organizationId,
     cancelAtNextBillingDate: Boolean(sub.cancel_at_next_billing_date),
     nextBillingDate: sub.next_billing_date ? new Date(sub.next_billing_date) : null,
+    amountCents:
+      Number.isFinite(sub.recurring_pre_tax_amount) && sub.recurring_pre_tax_amount > 0
+        ? Math.round(sub.recurring_pre_tax_amount)
+        : null,
+    billingInterval: sub.payment_frequency_interval === 'Year' ? 'yearly' : 'monthly',
     updatedAt: new Date(),
   };
   await tx.dodoSubscription.upsert({

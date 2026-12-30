@@ -13,6 +13,7 @@ export type ToolComponentKey =
   | 'QuizGenerator'
   | 'LessonPlanGenerator'
   | 'SongGenerator'
+  | 'PodcastGenerator'
   | 'CurriculumStudio'
   | 'GamifiedActivity'
   | 'Classroom'
@@ -37,6 +38,7 @@ const COMPONENT_KEYS: Record<string, ToolComponentKey> = {
   'quiz-generator': 'QuizGenerator',
   'lesson-plan': 'LessonPlanGenerator',
   'song-generator': 'SongGenerator',
+  'podcast-generator': 'PodcastGenerator',
   'curriculum-studio': 'CurriculumStudio',
   'gamified-activity': 'GamifiedActivity',
   classroom: 'Classroom',

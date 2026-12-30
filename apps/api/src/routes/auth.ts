@@ -553,6 +553,10 @@ router.post('/login', async (req, res) => {
       res.status(401).json({ error: 'Invalid email or password' });
       return;
     }
+    if (platform.accountLocked) {
+      res.status(403).json({ error: 'This account is locked.' });
+      return;
+    }
 
     const userRole = (platform.role || 'teacher') as AppRole;
     const planType = (platform.planType || 'free') as PlanType;
@@ -743,6 +747,10 @@ router.post('/teacher/login', async (req, res) => {
     if (!platform || !(await bcrypt.compare(password, platform.passwordHash))) {
       console.warn('Teacher login rejected', normalizeEmail(email));
       res.status(401).json({ error: 'Invalid email or password' });
+      return;
+    }
+    if (platform.accountLocked) {
+      res.status(403).json({ error: 'This account is locked.' });
       return;
     }
     const teacher = platform.teacherId

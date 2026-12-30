@@ -359,7 +359,6 @@ export default function TeacherTools() {
           onClose={() => setActiveTool(null)}
           toolName={activeTool.title}
           description={activeTool.description}
-          defaultExpanded={activeTool.id === 'quiz-generator'}
         >
           <TeacherToolLauncher
             tool={activeTool}

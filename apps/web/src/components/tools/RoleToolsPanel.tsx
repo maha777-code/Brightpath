@@ -206,7 +206,6 @@ export function RoleToolsPanel({
           onClose={() => setActive(null)}
           toolName={active.title}
           description={active.description}
-          defaultExpanded={active.id === 'quiz-generator'}
         >
           <ToolRenderer tool={active} embed hideHeader onClose={() => setActive(null)} />
         </AIToolWizardModal>
