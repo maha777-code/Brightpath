@@ -15,11 +15,12 @@ import {
   type TeacherToolFeedbackResponse,
   type SharadaChatResponse,
   type EmailResponderResponse,
+  type TextRewriterResponse,
 } from '@brightpath/shared';
 import { prisma } from '../lib/prisma.js';
 import { AiGenerationError, sendAiError } from '../lib/llm/errors.js';
 import type { AuthRequest } from '../middleware/auth.js';
-import { generateMultipleChoiceQuiz, generateWorksheet, refineWorksheet, translateWorksheet, generateLessonPlan, translateLessonPlan, generatePresentation, generateSharadaChat, generateEmailResponse } from '../services/llm.js';
+import { generateMultipleChoiceQuiz, generateWorksheet, refineWorksheet, translateWorksheet, generateLessonPlan, translateLessonPlan, generatePresentation, generateSharadaChat, generateEmailResponse, generateTextRewrite } from '../services/llm.js';
 import { attachPresentationImages } from '../lib/presentationImages.js';
 import { generateGamifiedActivityTool } from '../services/gamifiedActivityTool.js';
 import { generateGamifiedVideo } from '../services/gamifiedVideo.js';
@@ -689,7 +690,7 @@ const presentationBody = z.object({
         question: z.string().max(400).optional(),
         speakerNotes: z.string().max(800),
         imagePrompt: z.string().max(500),
-        layout: z.enum(['cover', 'split', 'cards', 'quote', 'steps', 'focus']).optional(),
+        layout: z.enum(['cover', 'split', 'cards', 'quote', 'steps', 'focus', 'closer']).optional(),
         imageUrl: z.string().max(2_000).optional(),
       }),
     )
@@ -698,7 +699,7 @@ const presentationBody = z.object({
 });
 
 /** Text and pictures together must finish inside the web client's 180s presentation timeout. */
-const PRESENTATION_ROUTE_BUDGET_MS = 165_000;
+const PRESENTATION_ROUTE_BUDGET_MS = 172_000;
 
 /** POST /teacher/tools/presentation-generator */
 router.post('/tools/presentation-generator', async (req: AuthRequest, res: Response) => {
@@ -1019,6 +1020,36 @@ router.post('/tools/email-responder', async (req: AuthRequest, res: Response) =>
   } catch (err) {
     console.error('[teacher/tools/email-responder] failed', err);
     sendAiError(res, err, 'Something went wrong while drafting the email. Please try again.');
+  }
+});
+
+const textRewriterBody = z.object({
+  originalText: z.string().max(200000),
+  rewriteSoThat: z.string().min(1).max(200000),
+  attachments: z.array(z.string().max(240)).max(12).optional(),
+  attachedDocumentContext: z.string().max(200000).optional(),
+  followUp: z.string().max(8000).optional(),
+  currentText: z.string().max(200000).optional(),
+});
+
+/** POST /teacher/tools/text-rewriter */
+router.post('/tools/text-rewriter', async (req: AuthRequest, res: Response) => {
+  if (!favoriteOwnerId(req)) {
+    res.status(401).json({ error: 'Unauthorized' });
+    return;
+  }
+  const parsed = textRewriterBody.safeParse(req.body);
+  const source = `${parsed.success ? parsed.data.originalText : ''} ${parsed.success ? parsed.data.attachedDocumentContext ?? '' : ''}`.trim();
+  if (!parsed.success || (!source && !parsed.data.followUp?.trim())) {
+    res.status(400).json({ error: 'Original text and rewrite instructions are required' });
+    return;
+  }
+  try {
+    const payload: TextRewriterResponse = await generateTextRewrite(parsed.data);
+    res.json(payload);
+  } catch (err) {
+    console.error('[teacher/tools/text-rewriter] failed', err);
+    sendAiError(res, err, 'Something went wrong while rewriting the text. Please try again.');
   }
 });
 

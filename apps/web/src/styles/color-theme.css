@@ -1134,6 +1134,21 @@ html[data-theme='light'] .mv-presentation .mv-tool-choice[data-active='true'] {
   position: absolute;
   inset: 0;
 }
+.mv-pres-slide {
+  font-family: Georgia, "Times New Roman", serif;
+  hyphens: none;
+}
+.mv-pres-export-menu button {
+  background: transparent;
+  color: inherit;
+  border: 0;
+}
+.mv-pres-export-menu button:hover {
+  background: rgba(109, 40, 217, 0.12);
+}
+html[data-theme='light'] .mv-pres-export-menu button:hover {
+  background: #f3e8ff;
+}
 .mv-slide-title {
   font-size: clamp(1.15rem, 4.2cqw, 2.45rem);
   line-height: 1.08;

@@ -455,6 +455,8 @@ export type {
   RouterIntentType,
   EmailResponderRequest,
   EmailResponderResponse,
+  TextRewriterRequest,
+  TextRewriterResponse,
 } from './teacherTools.js';
 
 export {
@@ -465,6 +467,7 @@ export {
   sharadaTitleFromPrompt,
   classifyUserIntent,
   emailResponderPrompt,
+  textRewriterPrompt,
   LESSON_PLAN_GRADE_LEVELS,
   SONG_GRADE_LEVELS,
   SONG_STYLES,
@@ -497,6 +500,7 @@ export {
   presentationSlideTarget,
   assignSlideLayouts,
   slideLayout,
+  formatScienceText,
 } from './presentation.js';
 
 export {

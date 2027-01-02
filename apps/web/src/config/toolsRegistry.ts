@@ -18,6 +18,7 @@ export type ToolComponentKey =
   | 'GamifiedActivity'
   | 'Classroom'
   | 'PresentationGenerator'
+  | 'TextRewriter'
   | 'CustomDynamicTool';
 
 export interface ToolDefinition {
@@ -43,6 +44,7 @@ const COMPONENT_KEYS: Record<string, ToolComponentKey> = {
   'gamified-activity': 'GamifiedActivity',
   classroom: 'Classroom',
   'presentation-generator': 'PresentationGenerator',
+  'text-rewriter': 'TextRewriter',
 };
 
 function categoryFor(tool: TeacherToolDefinition): ToolDefinition['category'] {

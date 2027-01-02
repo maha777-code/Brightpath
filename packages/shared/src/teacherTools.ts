@@ -682,3 +682,46 @@ Rules:
 - Start with "Subject: " and a subject that names their actual request.
 - Sign off with "${author}".`;
 }
+
+export interface TextRewriterRequest {
+  originalText: string;
+  rewriteSoThat: string;
+  attachments?: string[];
+  attachedDocumentContext?: string;
+  /** When set, revise currentText instead of rewriting from scratch. */
+  followUp?: string;
+  currentText?: string;
+}
+
+export interface TextRewriterResponse {
+  title: string;
+  rewrittenText: string;
+  suggestions: string[];
+}
+
+export function textRewriterPrompt(input: TextRewriterRequest): string {
+  const files = (input.attachments ?? []).map((name) => name.trim()).filter(Boolean);
+  const fileNote = files.length ? `\nAttached files: ${files.join(', ')}` : '';
+  const source = [input.originalText.trim(), input.attachedDocumentContext?.trim()].filter(Boolean).join('\n\n');
+  const revision = input.followUp?.trim()
+    ? `\n\nCurrent rewritten text to revise:\n"""\n${(input.currentText ?? '').trim()}\n"""\n\nFollow-up instruction from the user. Apply this to the current rewritten text:\n"""\n${input.followUp.trim()}\n"""`
+    : '';
+  return `You rewrite classroom and school text so a teacher can use the result immediately.
+
+Original text:
+"""
+${source}
+"""
+
+Rewrite so that:
+"""
+${input.rewriteSoThat.trim()}
+"""${fileNote}${revision}
+
+Rules:
+- Follow the rewrite instruction exactly: tone, length, audience, reading level, and any details the user asked to include.
+- Keep the facts, names, and meaning from the original text unless the instruction asks you to change them.
+- Do not invent students, scores, dates, school policies, or details that are not in the original text or the instruction.
+- Return only the rewritten text. No preface, no "Here is the rewritten version", and no quotation marks around the whole result.
+- If the instruction asks for a shorter version, make it shorter. If it asks for different words, keep the same meaning in new wording.`;
+}

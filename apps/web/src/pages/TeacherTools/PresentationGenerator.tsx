@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown, FileText, Loader2, Mic, Paperclip, Sparkles, Star } from 'lucide-react';
 import {
   LESSON_PLAN_GRADE_LEVELS,
   PRESENTATION_SLIDE_OPTIONS,
   PRESENTATION_THEMES,
+  formatScienceText,
   presentationSlideTarget,
   slideLayout,
   type PresentationPayload,
@@ -13,6 +14,12 @@ import {
   type PresentationSlideCount,
   type PresentationTheme,
 } from '@brightpath/shared';
+import {
+  exportPresentationGoogleSlides,
+  exportPresentationPdf,
+  exportPresentationPptx,
+  presentationSlideFrames,
+} from '@/lib/presentationExport';
 import { api } from '@/lib/api';
 import { ToolErrorRetry } from '@/components/tools/ToolErrorRetry';
 import {
@@ -45,7 +52,7 @@ const THEME_STYLE: Record<
     onBand: string;
   }
 > = {
-  made: { stage: '#14161e', wash: '#f6f3f1', card: '#fff7f3', title: '#1c1917', body: '#44403c', chip: '#fff7f3', dot: '#e07a62', art: 'linear-gradient(160deg,#fde7df,#e07a62 48%,#9a3412)', paper: '#fff7f3', ink: '#1c1917', muted: '#57534e', accent: '#c2410c', soft: '#ffedd5', band: '#9a3412', onBand: '#fff7f3' },
+  made: { stage: '#1a241c', wash: '#f6f4ee', card: '#f7f6f1', title: '#1c3a2a', body: '#2d4a38', chip: '#f7f6f1', dot: '#2f6b3a', art: 'linear-gradient(160deg,#dce8d8,#2f6b3a 48%,#1c3a2a)', paper: '#f7f6f1', ink: '#1c3a2a', muted: '#3d5346', accent: '#2f6b3a', soft: '#e7efe6', band: '#1c3a2a', onBand: '#f7f6f1' },
   light: { stage: '#ececef', wash: '#f4f4f5', card: '#ffffff', title: '#18181b', body: '#3f3f46', chip: '#f4f4f5', dot: '#d4d4d8', art: 'linear-gradient(160deg,#fafafa,#d4d4d8 55%,#71717a)', paper: '#ffffff', ink: '#18181b', muted: '#3f3f46', accent: '#52525b', soft: '#f4f4f5', band: '#18181b', onBand: '#fafafa' },
   dark: { stage: '#0c0e14', wash: '#eef1f6', card: '#18181b', title: '#fafafa', body: '#d4d4d8', chip: '#27272a', dot: '#52525b', art: 'linear-gradient(160deg,#3f3f46,#18181b 50%,#09090b)', paper: '#18181b', ink: '#fafafa', muted: '#d4d4d8', accent: '#e4e4e7', soft: '#27272a', band: '#09090b', onBand: '#fafafa' },
   magic: { stage: '#140c24', wash: '#f6f3ff', card: '#f5f3ff', title: '#1e1b4b', body: '#4c1d95', chip: '#ede9fe', dot: '#c4b5fd', art: 'linear-gradient(160deg,#f3e8ff,#7c3aed 46%,#4c1d95)', paper: '#f5f3ff', ink: '#1e1b4b', muted: '#5b21b6', accent: '#7c3aed', soft: '#ede9fe', band: '#4c1d95', onBand: '#f5f3ff' },
@@ -67,37 +74,8 @@ function countWords(value: string): number {
   return value.trim() ? value.trim().split(/\s+/).length : 0;
 }
 
-function exportSlideHtml(slide: PresentationSlide, index: number, _colors: SlideColors): string {
-  const layout = slideLayout(slide, index);
-  const title = escapeHtml(slide.title);
-  const subtitle = slide.subtitle ? `<p>${escapeHtml(slide.subtitle)}</p>` : '';
-  const bullets = slide.bullets.slice(0, 4).map((item) => `<li>${escapeHtml(item)}</li>`).join('');
-  const question = slide.question ? `<p class="chip">${escapeHtml(slide.question)}</p>` : '';
-  const img = slide.imageUrl ? `<img src="${escapeHtml(slideImageSrc(slide.imageUrl))}" alt="">` : '';
-  if (layout === 'cover') {
-    return `<section><div class="cover"><p class="kicker">Lesson</p><h2>${title}</h2>${subtitle}<div class="mark"></div></div></section>`;
-  }
-  if (layout === 'quote') {
-    const line = escapeHtml(slide.question || slide.subtitle || slide.bullets[0] || slide.title);
-    return `<section><div class="quote"><p class="kicker">${title}</p><p>${line}</p></div></section>`;
-  }
-  if (layout === 'cards') {
-    const cards = slide.bullets.slice(0, 3).map((item, itemIndex) => `<div class="card"><span class="num">${itemIndex + 1}</span><p>${escapeHtml(item)}</p></div>`).join('');
-    return `<section><div class="paper cards"><h2>${title}</h2>${subtitle}<div class="grid">${cards}</div></div></section>`;
-  }
-  if (layout === 'steps') {
-    const steps = slide.bullets.slice(0, 4).map((item, itemIndex) => `<div class="step"><span class="bubble">${itemIndex + 1}</span><p>${escapeHtml(item)}</p></div>`).join('');
-    return `<section><div class="paper steps"><h2>${title}</h2>${steps}${question}</div></section>`;
-  }
-  if (layout === 'focus') {
-    return `<section><div class="paper focus">${img || '<div class="band"></div>'}<div class="copy"><h2>${title}</h2>${subtitle}${bullets ? `<ul>${bullets}</ul>` : ''}${question}</div></div></section>`;
-  }
-  const side = img || `<div class="band"><p class="kicker">Look</p><p>${escapeHtml(slide.question || slide.subtitle || 'What do you notice?')}</p></div>`;
-  return `<section><div class="paper split"><div class="copy"><h2>${title}</h2>${subtitle}${bullets ? `<ul>${bullets}</ul>` : ''}${question}</div>${side}</div></section>`;
-}
-
-function escapeHtml(value: string): string {
-  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+function science(value: string): string {
+  return formatScienceText(value);
 }
 
 function fileWords(files: AttachedDocument[]): number {
@@ -206,23 +184,32 @@ function slideImageSrc(src: string): string {
 }
 
 function SlidePicture({ src }: { src: string }) {
-  return <img src={slideImageSrc(src)} alt="" className="h-full w-full object-cover" />;
+  return <img src={slideImageSrc(src)} alt="" className="h-full w-full object-contain" crossOrigin="anonymous" />;
 }
 
-function SlideCopy({ slide, colors, cover = false }: { slide: PresentationSlide; colors: SlideColors; cover?: boolean }) {
+function looksLikeEquation(value: string): boolean {
+  return /→|->|=/.test(value) && /[A-Za-z][0-9₀-₉]|CO|H₂O|H2O|O₂|O2/.test(value);
+}
+
+function PageNumber({ index, colors }: { index: number; colors: SlideColors }) {
+  if (index === 0) return null;
+  return (
+    <span className="mv-slide-copy absolute bottom-[4%] right-[4%] opacity-70" style={{ color: colors.muted }}>
+      {index + 1}
+    </span>
+  );
+}
+
+function SlideCopy({ slide, colors }: { slide: PresentationSlide; colors: SlideColors }) {
   return (
     <>
-      <h2 className="mv-slide-title break-words font-semibold tracking-tight">{slide.title}</h2>
-      {slide.subtitle ? <p className="mv-slide-copy mt-[0.45em] line-clamp-2" style={{ color: cover ? colors.onBand : colors.muted }}>{slide.subtitle}</p> : null}
+      {slide.subtitle ? <p className="mv-slide-copy mt-[0.45em] line-clamp-2" style={{ color: colors.muted }}>{science(slide.subtitle)}</p> : null}
       {slide.bullets.length ? (
-        <ul className="mv-slide-copy mt-[0.7em] list-disc space-y-[0.28em] pl-[1.15em]">
+        <ul className="mv-slide-copy mt-[0.7em] list-disc space-y-[0.35em] pl-[1.15em]">
           {slide.bullets.slice(0, 4).map((item) => (
-            <li key={item} className="line-clamp-2">{item}</li>
+            <li key={item} className="line-clamp-2">{science(item)}</li>
           ))}
         </ul>
-      ) : null}
-      {slide.question ? (
-        <p className="mv-slide-copy mt-[0.7em] line-clamp-2 w-fit max-w-full rounded-full px-[0.8em] py-[0.35em]" style={{ background: colors.soft, color: colors.ink }}>{slide.question}</p>
       ) : null}
     </>
   );
@@ -233,77 +220,102 @@ function VisualSlide({ slide, index, colors }: { slide: PresentationSlide; index
   const picture = slide.imageUrl ? <SlidePicture src={slide.imageUrl} /> : null;
   if (layout === 'cover') {
     return (
-      <div className="mv-slide-canvas mv-pres-slide flex flex-col justify-center px-[10%]" style={{ background: colors.band, color: colors.onBand }}>
-        <p className="mv-slide-copy font-semibold uppercase tracking-[0.16em] opacity-80">Lesson</p>
-        <h2 className="mv-slide-title mt-[0.35em] max-w-[18ch] font-semibold tracking-tight">{slide.title}</h2>
-        {slide.subtitle ? <p className="mv-slide-copy mt-[0.7em] max-w-[40ch] opacity-90">{slide.subtitle}</p> : null}
-        <span className="mt-[1.1em] h-[0.42em] w-[3.4em] rounded-full" style={{ background: colors.onBand }} />
+      <div className="mv-slide-canvas mv-pres-slide relative overflow-hidden" style={{ background: colors.band, color: '#ffffff' }}>
+        {slide.imageUrl ? <img src={slideImageSrc(slide.imageUrl)} alt="" className="absolute inset-0 h-full w-full object-cover" crossOrigin="anonymous" /> : null}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
+        <div className="absolute bottom-[10%] right-[7%] max-w-[70%] text-right">
+          <h2 className="mv-slide-title font-semibold tracking-tight text-white">{science(slide.title)}</h2>
+          {slide.subtitle ? <p className="mv-slide-copy mt-[0.55em] inline-block rounded-md bg-black/45 px-[0.7em] py-[0.28em] text-white">{science(slide.subtitle)}</p> : null}
+        </div>
       </div>
     );
   }
   if (layout === 'quote') {
     return (
-      <div className="mv-slide-canvas mv-pres-slide flex flex-col justify-center px-[12%]" style={{ background: colors.band, color: colors.onBand }}>
-        <p className="mv-slide-copy font-semibold uppercase tracking-[0.14em] opacity-80">{slide.title}</p>
-        <p className="mt-[0.45em] max-w-[22ch] font-semibold tracking-tight" style={{ fontSize: 'clamp(1.35rem, 4.8cqw, 2.8rem)', lineHeight: 1.12 }}>{slide.question || slide.subtitle || slide.bullets[0]}</p>
+      <div className="mv-slide-canvas mv-pres-slide relative flex flex-col justify-center px-[10%]" style={{ background: colors.paper, color: colors.ink }}>
+        <h2 className="mv-slide-title max-w-[18ch] font-semibold tracking-tight">{science(slide.title)}</h2>
+        {slide.subtitle && slide.subtitle !== slide.title ? (
+          <p className="mv-slide-copy mt-[0.8em] max-w-[42ch]" style={{ color: colors.muted }}>{science(slide.subtitle)}</p>
+        ) : null}
+        <PageNumber index={index} colors={colors} />
+      </div>
+    );
+  }
+  if (layout === 'closer') {
+    return (
+      <div className="mv-slide-canvas mv-pres-slide relative flex flex-col justify-center px-[10%]" style={{ background: colors.paper, color: colors.ink }}>
+        <h2 className="mv-slide-title max-w-[22ch] font-semibold tracking-tight">{science(slide.title)}</h2>
+        {slide.subtitle || slide.bullets[0] ? (
+          <p className="mv-slide-copy mt-[0.8em] max-w-[46ch]" style={{ color: colors.muted }}>{science(slide.subtitle || slide.bullets[0])}</p>
+        ) : null}
+        <PageNumber index={index} colors={colors} />
       </div>
     );
   }
   if (layout === 'cards') {
     const items = slide.bullets.slice(0, 3);
     return (
-      <div className="mv-slide-canvas mv-pres-slide flex flex-col px-[6%] py-[7%]" style={{ background: colors.paper, color: colors.ink }}>
-        <h2 className="mv-slide-title font-semibold tracking-tight">{slide.title}</h2>
-        {slide.subtitle ? <p className="mv-slide-copy mt-[0.35em]" style={{ color: colors.muted }}>{slide.subtitle}</p> : null}
+      <div className="mv-slide-canvas mv-pres-slide relative flex flex-col px-[6%] py-[7%]" style={{ background: colors.paper, color: colors.ink }}>
+        <h2 className="mv-slide-title font-semibold tracking-tight">{science(slide.title)}</h2>
+        {slide.subtitle ? (
+          <p className={`${looksLikeEquation(slide.subtitle) ? 'mv-slide-title mt-[0.45em] text-[0.72em]' : 'mv-slide-copy mt-[0.35em]'}`} style={{ color: looksLikeEquation(slide.subtitle) ? colors.ink : colors.muted }}>
+            {science(slide.subtitle)}
+          </p>
+        ) : null}
         <div className={`mt-[4%] grid min-h-0 flex-1 gap-[2.5%] ${items.length > 2 ? 'grid-cols-3' : 'grid-cols-2'}`}>
           {items.map((item, itemIndex) => (
             <div key={item} className="flex min-h-0 flex-col justify-between rounded-[1.2cqw] p-[7%]" style={{ background: colors.soft }}>
               <span className="font-semibold" style={{ color: colors.accent, fontSize: 'clamp(1rem, 2.4cqw, 1.6rem)' }}>{itemIndex + 1}</span>
-              <p className="mv-slide-copy line-clamp-4">{item}</p>
+              <p className="mv-slide-copy line-clamp-4">{science(item)}</p>
             </div>
           ))}
         </div>
+        <PageNumber index={index} colors={colors} />
       </div>
     );
   }
   if (layout === 'steps') {
     return (
-      <div className="mv-slide-canvas mv-pres-slide flex flex-col justify-center px-[8%] py-[7%]" style={{ background: colors.paper, color: colors.ink }}>
-        <h2 className="mv-slide-title font-semibold tracking-tight">{slide.title}</h2>
+      <div className="mv-slide-canvas mv-pres-slide relative flex flex-col justify-center px-[8%] py-[7%]" style={{ background: colors.paper, color: colors.ink }}>
+        <h2 className="mv-slide-title font-semibold tracking-tight">{science(slide.title)}</h2>
+        {slide.subtitle ? (
+          <p className={`${looksLikeEquation(slide.subtitle) ? 'mv-slide-title mt-[0.45em] text-[0.72em]' : 'mv-slide-copy mt-[0.35em]'}`} style={{ color: looksLikeEquation(slide.subtitle) ? colors.ink : colors.muted }}>
+            {science(slide.subtitle)}
+          </p>
+        ) : null}
         <ol className="mt-[4%] space-y-[0.55em]">
-          {slide.bullets.slice(0, 4).map((item, itemIndex) => (
+          {slide.bullets.slice(0, 4).map((item) => (
             <li key={item} className="mv-slide-copy flex items-start gap-[0.7em]">
-              <span className="grid h-[1.7em] w-[1.7em] shrink-0 place-items-center rounded-full font-semibold" style={{ background: colors.accent, color: colors.paper }}>{itemIndex + 1}</span>
-              <span className="line-clamp-2 pt-[0.15em]">{item}</span>
+              <span className="mt-[0.35em] h-[0.55em] w-[0.55em] shrink-0 rounded-full" style={{ background: colors.accent }} />
+              <span className="line-clamp-2">{science(item)}</span>
             </li>
           ))}
         </ol>
-        {slide.question ? <p className="mv-slide-copy mt-[0.8em] line-clamp-2 w-fit max-w-full rounded-full px-[0.8em] py-[0.35em]" style={{ background: colors.soft }}>{slide.question}</p> : null}
+        <PageNumber index={index} colors={colors} />
       </div>
     );
   }
-  if (layout === 'focus') {
+  if (layout === 'focus' || layout === 'split') {
+    const imageOnLeft = layout === 'focus';
     return (
-      <div className="mv-slide-canvas mv-pres-slide grid grid-cols-[1.05fr_0.95fr]" style={{ background: colors.paper, color: colors.ink }}>
-        {picture ?? <div style={{ background: colors.soft }} />}
-        <div className="flex min-w-0 flex-col justify-center px-[7%] py-[8%]">
-          <SlideCopy slide={slide} colors={colors} />
+      <div className="mv-slide-canvas mv-pres-slide relative flex flex-col px-[6%] py-[6%]" style={{ background: colors.paper, color: colors.ink }}>
+        <h2 className="mv-slide-title font-semibold tracking-tight">{science(slide.title)}</h2>
+        <div className={`mt-[4%] grid min-h-0 flex-1 items-center gap-[4%] ${imageOnLeft ? 'grid-cols-[1.05fr_0.95fr]' : 'grid-cols-[0.95fr_1.05fr]'}`}>
+          {imageOnLeft ? <div className="flex h-full min-h-[18cqw] items-center justify-center overflow-hidden rounded-[1cqw] bg-white">{picture}</div> : null}
+          <div className="min-w-0">
+            <SlideCopy slide={slide} colors={colors} />
+          </div>
+          {!imageOnLeft ? <div className="flex h-full min-h-[18cqw] items-center justify-center overflow-hidden rounded-[1cqw] bg-white">{picture}</div> : null}
         </div>
+        <PageNumber index={index} colors={colors} />
       </div>
     );
   }
   return (
-    <div className="mv-slide-canvas mv-pres-slide grid grid-cols-[1.15fr_0.85fr]" style={{ background: colors.paper, color: colors.ink }}>
-      <div className="flex min-w-0 flex-col justify-center px-[6%] py-[7%]">
-        <span className="mb-[0.7em] h-[0.38em] w-[2.4em] rounded-full" style={{ background: colors.accent }} />
-        <SlideCopy slide={slide} colors={colors} />
-      </div>
-      {picture ?? (
-        <div className="flex flex-col justify-end p-[8%]" style={{ background: colors.band, color: colors.onBand }}>
-          <p className="mv-slide-copy font-semibold uppercase tracking-[0.14em]" style={{ color: colors.accent }}>Look</p>
-          <p className="mt-[0.4em] font-semibold" style={{ fontSize: 'clamp(1rem, 2.6cqw, 1.7rem)', lineHeight: 1.2 }}>{slide.question || slide.subtitle || 'What do you notice?'}</p>
-        </div>
-      )}
+    <div className="mv-slide-canvas mv-pres-slide relative flex flex-col justify-center px-[8%] py-[7%]" style={{ background: colors.paper, color: colors.ink }}>
+      <h2 className="mv-slide-title font-semibold tracking-tight">{science(slide.title)}</h2>
+      <SlideCopy slide={slide} colors={colors} />
+      <PageNumber index={index} colors={colors} />
     </div>
   );
 }
@@ -329,11 +341,14 @@ export function PresentationGenerator({ embedded = false }: { embedded?: boolean
   const [theme, setTheme] = useState<PresentationTheme>('made');
   const [promptOpen, setPromptOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportNotice, setExportNotice] = useState('');
   const [followUp, setFollowUp] = useState('');
   const [thread, setThread] = useState<string[]>([]);
   const [revising, setRevising] = useState(false);
   const [favorited, setFavorited] = useState(false);
   const seenDeck = useRef(false);
+  const studioRef = useRef<HTMLDivElement | null>(null);
   const topicMic = useDictation((text) => setTopic((prev) => (prev ? `${prev} ${text}` : text)));
   const criteriaMic = useDictation((text) => setCriteria((prev) => (prev ? `${prev} ${text}` : text)));
 
@@ -453,52 +468,26 @@ export function PresentationGenerator({ embedded = false }: { embedded?: boolean
   const colors = THEME_STYLE[theme];
   const deckTitle = deck?.title || topic.split(/[.\n]/)[0]?.trim() || 'Presentation';
 
-  const outline = useMemo(() => {
-    if (!deck) return '';
-    return deck.slides
-      .map((slide, index) => {
-        const lines = [`Slide ${index + 1}: ${slide.title}`, slide.subtitle ?? '', ...slide.bullets.map((item) => `- ${item}`), slide.question ? `Question: ${slide.question}` : '', slide.speakerNotes ? `Notes: ${slide.speakerNotes}` : ''];
-        return lines.filter(Boolean).join('\n');
-      })
-      .join('\n\n');
-  }, [deck]);
-
-  const download = (kind: 'html' | 'txt') => {
-    if (!deck) return;
-    const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(deck.title)}</title>
-      <style>
-        body{margin:0;background:#111}
-        section{width:13.333in;height:7.5in;margin:0 auto 16px;overflow:hidden;font-family:Georgia,serif}
-        img{width:100%;height:100%;object-fit:cover}
-        h2{font-size:32pt;line-height:1.08;margin:0}
-        p,li{font-size:16pt;line-height:1.35}
-        .kicker{font-size:13pt;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:${colors.accent}}
-        .cover,.quote{background:${colors.band};color:${colors.onBand};display:flex;flex-direction:column;justify-content:center;padding:.9in;height:7.5in}
-        .quote p{font-size:36pt;line-height:1.12;margin:.3in 0 0;max-width:9in}
-        .mark{width:.7in;height:.12in;border-radius:99px;background:${colors.accent};margin-top:.35in}
-        .paper{background:${colors.paper};color:${colors.ink};height:7.5in}
-        .split{display:grid;grid-template-columns:1.15fr .85fr}
-        .focus{display:grid;grid-template-columns:1.05fr .95fr}
-        .copy{display:flex;flex-direction:column;justify-content:center;padding:.55in .6in;min-width:0}
-        .band{background:${colors.band};color:${colors.onBand};display:flex;flex-direction:column;justify-content:flex-end;padding:.55in}
-        .cards{display:flex;flex-direction:column;padding:.5in .6in}
-        .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:.22in;margin-top:.3in;flex:1}
-        .card{background:${colors.soft};border-radius:16px;padding:.24in;display:flex;flex-direction:column;justify-content:space-between}
-        .num{color:${colors.accent};font-size:22pt;font-weight:700}
-        .steps{padding:.55in .75in;display:flex;flex-direction:column;justify-content:center}
-        .step{display:flex;gap:.18in;align-items:flex-start;margin-top:.16in}
-        .bubble{width:.38in;height:.38in;border-radius:99px;background:${colors.accent};color:${colors.paper};display:grid;place-items:center;font-weight:700;flex:none}
-        .chip{display:inline-block;margin-top:.18in;padding:6pt 12pt;border-radius:999px;background:${colors.soft};color:${colors.ink}}
-      </style></head><body>
-      ${deck.slides.map((slide, index) => exportSlideHtml(slide, index, colors)).join('')}</body></html>`;
-    const blob = new Blob([kind === 'html' ? html : outline], { type: kind === 'html' ? 'text/html' : 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${deck.title.replace(/[^\w]+/g, '-').toLowerCase()}.${kind}`;
-    link.click();
-    URL.revokeObjectURL(url);
-    setExportOpen(false);
+  const exportDeck = async (kind: 'pptx' | 'slides' | 'pdf') => {
+    if (!deck || writing || exporting) return;
+    setExporting(true);
+    setExportNotice('');
+    setError('');
+    try {
+      if (kind === 'pdf') {
+        await exportPresentationPdf(deck.title, presentationSlideFrames(studioRef.current));
+      } else if (kind === 'slides') {
+        await exportPresentationGoogleSlides(deck, colors);
+        setExportNotice('PowerPoint file downloaded. In Google Slides, choose File → Import slides and upload that file.');
+      } else {
+        await exportPresentationPptx(deck, colors);
+      }
+      setExportOpen(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not export the presentation.');
+    } finally {
+      setExporting(false);
+    }
   };
 
   if (phase === 'studio') {
@@ -562,6 +551,7 @@ export function PresentationGenerator({ embedded = false }: { embedded?: boolean
           </div>
         </aside>
         <section
+          ref={studioRef}
           className="mv-pres-stage min-w-0 overflow-x-hidden"
           style={{ background: colors.stage, ['--pres-wash' as string]: colors.wash }}
         >
@@ -571,17 +561,25 @@ export function PresentationGenerator({ embedded = false }: { embedded?: boolean
               <p className="mt-0.5 text-xs">{revising ? 'Applying your change…' : writing ? `Generating slides… ${shown}/${total}` : `Slide ${Math.min(shown, total)}/${total}`}</p>
             </div>
             <div className="relative shrink-0">
-              <button type="button" className="mv-pres-export rounded-lg px-3 py-1.5 text-xs font-semibold" onClick={() => setExportOpen((open) => !open)}>
-                Export
+              <button
+                type="button"
+                className="mv-pres-export rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
+                disabled={!deck || writing || exporting}
+                onClick={() => setExportOpen((open) => !open)}
+              >
+                {exporting ? 'Exporting…' : 'Export'}
               </button>
               {exportOpen ? (
-                <div className="mv-pres-field absolute right-0 z-10 mt-2 w-44 rounded-xl p-1 text-sm shadow-xl">
-                  <button type="button" className="block w-full rounded-lg px-3 py-2 text-left" onClick={() => download('html')}>Download slides</button>
-                  <button type="button" className="block w-full rounded-lg px-3 py-2 text-left" onClick={() => download('txt')}>Download outline</button>
+                <div className="mv-pres-field mv-pres-export-menu absolute right-0 z-10 mt-2 w-56 rounded-xl p-1 text-sm shadow-xl">
+                  <button type="button" className="block w-full rounded-lg px-3 py-2 text-left" onClick={() => void exportDeck('pptx')}>Microsoft PowerPoint</button>
+                  <button type="button" className="block w-full rounded-lg px-3 py-2 text-left" onClick={() => void exportDeck('slides')}>Google Slides</button>
+                  <button type="button" className="block w-full rounded-lg px-3 py-2 text-left" onClick={() => void exportDeck('pdf')}>Export as PDF</button>
                 </div>
               ) : null}
             </div>
           </header>
+          {exportNotice ? <p className="mv-pres-chrome px-5 py-2 text-xs" style={{ color: stageInk(colors.stage, colors.title) }}>{exportNotice}</p> : null}
+          {error && !busy ? <p className="px-5 py-2 text-xs text-rose-200">{error}</p> : null}
           <div className="mx-auto flex w-full max-w-[1080px] flex-wrap items-center gap-2 px-4 py-3 sm:px-8">
             {PRESENTATION_THEMES.map((item) => (
               <button

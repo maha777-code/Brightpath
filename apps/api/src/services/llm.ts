@@ -17,8 +17,10 @@ import type {
   RouterIntent,
   EmailResponderRequest,
   EmailResponderResponse,
+  TextRewriterRequest,
+  TextRewriterResponse,
 } from '@brightpath/shared';
-import { assignSlideLayouts, classifyUserIntent, cleanLessonSource, emailResponderPrompt, KHDA_LESSON_RULES, lessonSubjectLabel, PRESENTATION_LAYOUTS, presentationSlideTarget, sharadaTitleFromPrompt } from '@brightpath/shared';
+import { assignSlideLayouts, classifyUserIntent, cleanLessonSource, emailResponderPrompt, KHDA_LESSON_RULES, lessonSubjectLabel, PRESENTATION_LAYOUTS, presentationSlideTarget, sharadaTitleFromPrompt, textRewriterPrompt } from '@brightpath/shared';
 import { imagePartsFromDataUrls } from '../lib/llm/provider.js';
 import { AiGenerationError, aiUnusable, requireAiProvider, runAi } from '../lib/llm/errors.js';
 
@@ -636,7 +638,7 @@ export async function generateLessonPlan(input: LessonPlanPayload): Promise<Less
   return plan;
 }
 
-const PRESENTATION_SYSTEM = `You are an expert instructional designer creating an advanced classroom slide deck.
+const PRESENTATION_SYSTEM = `You are an expert classroom slide writer. Build a deck a teacher can project tomorrow.
 Return JSON only:
 {
   "title": "short deck title",
@@ -656,15 +658,20 @@ Return JSON only:
 Rules:
 - Match the requested slide count exactly.
 - Write for the stated grade. Use the topic, additional criteria, and attached source. Do not invent page numbers or quotations that are not in the source.
-- Progress from a phenomenon, to the model, to a worked example, to a misconception, to a new case, to an exit ticket.
-- At least three slides must have a non-empty question.
-- Bullets are short lines a teacher can say, not paragraphs.
-- The first slide is a title slide only: layout "cover", a short title, one driving question in the subtitle, and an empty bullets array. Do not put teaching points on the title slide.
-- Every later slide uses a different job and a different layout. layout is one of: split, cards, quote, steps, focus. Do not use the same layout twice in a row.
-- split and focus are the picture layouts. Use them when a student needs to see a phenomenon, a structure, a process, or a comparison. A short deck has 2 picture slides. A longer deck has 3 to 5. Never use a picture layout for the cover, a goal list, vocabulary, partner talk, or the exit ticket.
-- cards shows two or three separate ideas. steps shows an ordered process. quote is one big student question with an empty or one-item bullets array.
-- imagePrompt is empty except on split and focus. There it is one sentence of 12 to 30 words naming that slide's exact objects and what they are doing. No words, labels, or slide layout in the picture. Each picture is a different scene.
-- Example: "An Elodea sprig underwater in a glass tube, bright light from above, oxygen bubbles rising from the cut stem."
+- Each content slide teaches one idea. The title is a complete claim a student can read, such as "Plants make their own food from light, water and carbon dioxide". Do not use vague titles such as Introduction, Overview, Key Concepts, or Cellular Energy Shuttles.
+- Bullets are short spoken lines, usually 4 to 12 words. No paragraphs. No filler. Prefer 3 or 4 bullets.
+- Use correct scientific notation in slide text: CO₂, H₂O, O₂, C₆H₁₂O₆.
+- The first slide is the cover: layout "cover", a short topic title, one driving question in the subtitle, and an empty bullets array. imagePrompt is a photorealistic close-up of the topic with no text.
+- Then teach the core idea, the structures or parts, the mechanism, and one worked example or equation when the topic has one.
+- When the topic has a chemical equation, put the balanced equation itself in that slide's subtitle, using subscripts, such as "6CO₂ + 6H₂O + light energy → C₆H₁₂O₆ + 6O₂".
+- Include 2 or 3 discussion slides. A discussion slide uses layout "quote", the question as the title, and at most one hint line in the subtitle. Leave bullets empty and put the same question in question. Discussion slides may sit next to each other.
+- The last slide is the closer: layout "closer", a short takeaway claim of 6 to 12 words as the title, and one sentence in the subtitle that restates the big idea. Empty bullets. No new facts. Empty question.
+- Picture slides use layout "split" or "focus" when a diagram or photo would teach a structure, process, or comparison. A short deck has 2 picture slides. A standard or long deck has 3 or 4. Never put a picture on a discussion question or the closer. The cover itself does get a photograph.
+- split: claim title, 3 short bullets, picture on the right. focus: claim title, picture on the left, 3 short bullets.
+- cards and steps are allowed when three separate ideas or an ordered process need that shape. Do not repeat the same layout twice in a row, except a discussion slide may follow another discussion slide.
+- imagePrompt is empty except on cover, split, and focus. On split and focus it is one sentence of 12 to 30 words naming that slide's exact objects and what they are doing. No words, labels, or slide layout in the picture. Each picture is a different scene.
+- Example: "A cutaway chloroplast with stacked green thylakoids, sunlight arrows entering, water splitting, and oxygen leaving."
+- speakerNotes tell the teacher what to say and what to listen for.
 - Name the real mechanism for the grade. Do not write generic welcome lines.`;
 
 /** Keeps only model slides that have a title. Returns null when there are none. May return fewer slides than asked. */
@@ -693,6 +700,7 @@ function normalizePresentation(
       layout: PRESENTATION_LAYOUTS.includes(layout as (typeof PRESENTATION_LAYOUTS)[number])
         ? (layout as (typeof PRESENTATION_LAYOUTS)[number])
         : undefined,
+      imageUrl: typeof slide.imageUrl === 'string' && slide.imageUrl.trim() ? slide.imageUrl.trim() : undefined,
     });
   }
 
@@ -724,12 +732,13 @@ const PRESENTATION_REVISION_SYSTEM = `You revise an existing classroom slide dec
 }
 Rules:
 - Apply the teacher's follow-up to the current deck. If they ask to add a slide, keep the existing slides and add the new one. If they ask to change a slide, change that slide and keep the rest.
-- The first slide stays a title slide: layout "cover", short title, driving question in the subtitle, empty bullets. Later slides keep a headline, short bullets, and their layout.
+- The first slide stays the cover: layout "cover", short title, driving question in the subtitle, empty bullets, and a photorealistic imagePrompt. Later slides keep a claim title, short bullets, and their layout.
 - Return the full updated deck, not only the new slide.
 - Keep the grade and topic. Do not drop slides the teacher did not ask to remove.
 - Copy layout and imagePrompt unchanged on every slide you do not change.
-- A new slide needs its own layout: split, cards, quote, steps, or focus. Do not repeat the previous slide's layout.
-- imagePrompt stays empty unless the slide layout is split or focus and a picture of a phenomenon, structure, process, or comparison would teach it. At most 5 slides in the deck may have a picture. A new picture prompt names the exact objects and the action, with no words in the picture.`;
+- A new slide needs its own layout: split, cards, quote, steps, focus, or closer. Do not repeat the previous slide's layout.
+- Keep discussion slides as layout "quote" and the last slide as layout "closer" unless the teacher asks to change that.
+- imagePrompt stays empty unless the slide layout is cover, split, or focus. At most 5 slides in the deck may have a picture, including the cover. A new picture prompt names the exact objects and the action, with no words in the picture.`;
 
 export async function generatePresentation(input: PresentationPayload): Promise<PresentationResponse> {
   const source = (input.attachedDocumentContext ?? '').replace(/\s+/g, ' ').trim().slice(0, 12_000);
@@ -899,6 +908,36 @@ export async function generateEmailResponse(input: EmailResponderRequest): Promi
     : [];
   return {
     email: /^subject:/i.test(email) ? email : `Subject: Following up on your email\n\n${email}`,
+    suggestions,
+  };
+}
+
+function rewriteTitle(text: string, fallback: string): string {
+  const line = text.split('\n').map((part) => part.trim()).find(Boolean) || fallback;
+  return line.replace(/[.?!]+$/, '').slice(0, 60) || fallback;
+}
+
+export async function generateTextRewrite(input: TextRewriterRequest): Promise<TextRewriterResponse> {
+  const llm = requireAiProvider('rewrite');
+  const raw = await runAi(
+    'rewrite',
+    () =>
+      llm.completeJson<{ title?: string; rewrittenText?: string; suggestions?: string[] }>({
+        system:
+          'You rewrite teacher and school text. Follow the user instruction exactly. Keep facts from the original. Return JSON only: {"title":"short label for this rewrite","rewrittenText":"the rewritten text","suggestions":["short follow-up the user might ask","another follow-up"]}. suggestions must be exactly two plain sentences. Do not wrap the rewritten text in code fences.',
+        user: textRewriterPrompt(input),
+        timeoutMs: 110_000,
+      }),
+    { timeoutHint: 'Try again, or shorten the original text.' },
+  );
+  const rewrittenText = String(raw.rewrittenText ?? '').trim();
+  if (!rewrittenText) throw aiUnusable('rewrite', 'Please try again.');
+  const suggestions = Array.isArray(raw.suggestions)
+    ? raw.suggestions.map((item) => String(item).trim()).filter(Boolean).slice(0, 2)
+    : [];
+  return {
+    title: String(raw.title ?? '').trim().slice(0, 80) || rewriteTitle(rewrittenText, 'Rewritten text'),
+    rewrittenText,
     suggestions,
   };
 }

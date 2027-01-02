@@ -294,6 +294,8 @@ import type {
   SharadaChatResponse,
   EmailResponderRequest,
   EmailResponderResponse,
+  TextRewriterRequest,
+  TextRewriterResponse,
   SongLyricsPayload,
   SongLyricsDraft,
   SongRenderPayload,
@@ -857,6 +859,13 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
       timeoutMs: 90_000,
+    }),
+
+  generateTextRewrite: (body: TextRewriterRequest) =>
+    request<TextRewriterResponse>('/teacher/tools/text-rewriter', {
+      method: 'POST',
+      body: JSON.stringify(body),
+      timeoutMs: 120_000,
     }),
 
   bookmarkLessonPlan: (id: string, bookmarked: boolean, title?: string) =>

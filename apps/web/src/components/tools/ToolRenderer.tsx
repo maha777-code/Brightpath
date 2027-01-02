@@ -8,6 +8,7 @@ import PodcastGenerator from '@/pages/TeacherTools/PodcastGenerator';
 import { GamifiedActivityGenerator } from '@/pages/TeacherTools/GamifiedActivityGenerator';
 import { ClassroomApp } from '@/pages/TeacherTools/Classroom';
 import { PresentationGenerator } from '@/pages/TeacherTools/PresentationGenerator';
+import { TextRewriter } from '@/components/tools/TextRewriter';
 import { CustomDynamicTool } from '@/components/tools/CustomDynamicTool';
 import { EmailResponder } from '@/components/tools/EmailResponder';
 import type { ToolDefinition } from '@/config/toolsRegistry';
@@ -48,6 +49,8 @@ export function ToolRenderer({ tool, mode = 'production', embed = false, hideHea
         return <ClassroomApp />;
       case 'PresentationGenerator':
         return <PresentationGenerator embedded={childEmbedded} />;
+      case 'TextRewriter':
+        return <TextRewriter embedded={childEmbedded} />;
       case 'CurriculumStudio':
         return (
           <div className={TOOL_PAGE}>

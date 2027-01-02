@@ -215,7 +215,7 @@ function createGeminiProvider(apiKey: string, preferredModel?: string): LlmProvi
         `[LLM] Gemini model cycle (503/404-aware): ${candidates.slice(0, 6).join(' → ')}${candidates.length > 6 ? ' → …' : ''}`,
       );
 
-      for (const model of candidates) {
+      for (const [modelIndex, model] of candidates.entries()) {
         if ((remainingMs() ?? 1) <= 0) {
           errors.push(`time budget of ${req.timeoutMs}ms spent`);
           break;
@@ -224,8 +224,15 @@ function createGeminiProvider(apiKey: string, preferredModel?: string): LlmProvi
         const maxAttempts = 3;
         let skipModel = false;
         for (let attempt = 1; attempt <= maxAttempts && !skipModel; attempt++) {
-          const budget = remainingMs();
-          if (budget !== undefined && budget <= 0) break;
+          const remaining = remainingMs();
+          if (remaining !== undefined && remaining <= 0) break;
+          const laterModelsRemain = modelIndex < candidates.length - 1;
+          const budget =
+            remaining === undefined
+              ? undefined
+              : laterModelsRemain
+                ? Math.min(remaining, 40_000)
+                : remaining;
           try {
             const result = await callGemini<T>(apiKey, model, req, budget);
             console.log(`[LLM] Using Gemini model: ${model}`);
